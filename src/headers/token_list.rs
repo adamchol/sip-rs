@@ -2,11 +2,11 @@
 //! `Unsupported`, `Allow-Events`, `Content-Encoding` (simple form),
 //! `Request-Disposition`.
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::ParseError;
 use crate::headers::accept::parse_comma_list;
 use crate::parser::Scanner;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 /// A comma-separated list of tokens (`Supported: replaces, timer`).

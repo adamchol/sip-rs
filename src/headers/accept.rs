@@ -1,13 +1,13 @@
 //! Negotiation headers: `Accept` ([`MediaRange`]), `Accept-Encoding`
 //! ([`Encoding`]), `Accept-Language` ([`LanguageRange`]).
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::ParseError;
 use crate::headers::common::Q;
 use crate::headers::content::MediaType;
 use crate::params::Params;
 use crate::parser::Scanner;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 /// One element of an `Accept` header: a media range (`application/sdp`,
@@ -37,7 +37,9 @@ impl MediaRange {
     }
 
     pub(crate) fn parse(s: &mut Scanner) -> Result<MediaRange, ParseError> {
-        Ok(MediaRange { media: MediaType::parse(s)? })
+        Ok(MediaRange {
+            media: MediaType::parse(s)?,
+        })
     }
 }
 
@@ -60,7 +62,10 @@ pub struct Encoding {
 impl Encoding {
     /// Creates a coding element.
     pub fn new(coding: impl Into<ByteStr>) -> Encoding {
-        Encoding { coding: coding.into(), params: Params::new() }
+        Encoding {
+            coding: coding.into(),
+            params: Params::new(),
+        }
     }
 
     /// The `;q=` preference, if present and well-formed.
@@ -100,7 +105,10 @@ pub struct LanguageRange {
 impl LanguageRange {
     /// Creates a language range.
     pub fn new(range: impl Into<ByteStr>) -> LanguageRange {
-        LanguageRange { range: range.into(), params: Params::new() }
+        LanguageRange {
+            range: range.into(),
+            params: Params::new(),
+        }
     }
 
     /// The `;q=` preference, if present and well-formed.
@@ -249,7 +257,9 @@ accept_header! {
 impl Accept {
     /// Whether the given concrete media type is acceptable per this header.
     pub fn accepts(&self, kind: &str, subtype: &str) -> bool {
-        self.0.iter().any(|r| r.matches(kind, subtype) && r.q() != Some(Q::MIN))
+        self.0
+            .iter()
+            .any(|r| r.matches(kind, subtype) && r.q() != Some(Q::MIN))
     }
 }
 

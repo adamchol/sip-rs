@@ -8,7 +8,11 @@ use bytes::Bytes;
 /// RFC 3261 `token` charset:
 /// `alphanum / "-" / "." / "!" / "%" / "*" / "_" / "+" / "`" / "'" / "~"`.
 pub(crate) fn is_token_char(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'!' | b'%' | b'*' | b'_' | b'+' | b'`' | b'\'' | b'~')
+    b.is_ascii_alphanumeric()
+        || matches!(
+            b,
+            b'-' | b'.' | b'!' | b'%' | b'*' | b'_' | b'+' | b'`' | b'\'' | b'~'
+        )
 }
 
 /// RFC 3261 `word` charset (Call-ID, tags): token chars plus
@@ -17,7 +21,18 @@ pub(crate) fn is_word_char(b: u8) -> bool {
     is_token_char(b)
         || matches!(
             b,
-            b'(' | b')' | b'<' | b'>' | b':' | b'\\' | b'"' | b'/' | b'[' | b']' | b'?' | b'{' | b'}'
+            b'(' | b')'
+                | b'<'
+                | b'>'
+                | b':'
+                | b'\\'
+                | b'"'
+                | b'/'
+                | b'['
+                | b']'
+                | b'?'
+                | b'{'
+                | b'}'
         )
 }
 
@@ -102,7 +117,10 @@ pub(crate) fn percent_decode(raw: &str) -> std::borrow::Cow<'_, str> {
 
 /// Percent-encodes every byte for which `is_allowed` is false ('%' is always
 /// encoded). Returns the input unchanged when nothing needs encoding.
-pub(crate) fn percent_encode(raw: &str, is_allowed: impl Fn(u8) -> bool) -> std::borrow::Cow<'_, str> {
+pub(crate) fn percent_encode(
+    raw: &str,
+    is_allowed: impl Fn(u8) -> bool,
+) -> std::borrow::Cow<'_, str> {
     let needs = raw.bytes().any(|b| b == b'%' || !is_allowed(b));
     if !needs {
         return std::borrow::Cow::Borrowed(raw);
@@ -113,8 +131,16 @@ pub(crate) fn percent_encode(raw: &str, is_allowed: impl Fn(u8) -> bool) -> std:
             out.push(b as char);
         } else {
             out.push('%');
-            out.push(char::from_digit(u32::from(b >> 4), 16).unwrap().to_ascii_uppercase());
-            out.push(char::from_digit(u32::from(b & 0xf), 16).unwrap().to_ascii_uppercase());
+            out.push(
+                char::from_digit(u32::from(b >> 4), 16)
+                    .unwrap()
+                    .to_ascii_uppercase(),
+            );
+            out.push(
+                char::from_digit(u32::from(b & 0xf), 16)
+                    .unwrap()
+                    .to_ascii_uppercase(),
+            );
         }
     }
     std::borrow::Cow::Owned(out)
@@ -139,6 +165,9 @@ mod tests {
     fn unescape_and_escape() {
         assert_eq!(unescape_quoted(r#"a\"b\\c"#), r#"a"b\c"#);
         assert_eq!(escape_quoted(r#"a"b\c"#), r#"a\"b\\c"#);
-        assert!(matches!(unescape_quoted("plain"), std::borrow::Cow::Borrowed(_)));
+        assert!(matches!(
+            unescape_quoted("plain"),
+            std::borrow::Cow::Borrowed(_)
+        ));
     }
 }

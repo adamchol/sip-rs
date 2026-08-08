@@ -141,7 +141,10 @@ pub struct HeaderParseError {
 
 impl From<ParseError> for HeaderParseError {
     fn from(e: ParseError) -> Self {
-        HeaderParseError { kind: e.kind, offset: e.offset }
+        HeaderParseError {
+            kind: e.kind,
+            offset: e.offset,
+        }
     }
 }
 

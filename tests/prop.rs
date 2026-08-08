@@ -38,14 +38,9 @@ fn uri_params() -> impl Strategy<Value = UriParams> {
             Just(UriParam::Lr),
             Just(UriParam::Ob),
             (1u8..255).prop_map(UriParam::Ttl),
-            safe_token().prop_map(|t| UriParam::Other(
-                format!("x-{t}").into(),
-                None,
-            )),
-            (safe_token(), safe_token()).prop_map(|(n, v)| UriParam::Other(
-                format!("x-{n}").into(),
-                Some(v.into()),
-            )),
+            safe_token().prop_map(|t| UriParam::Other(format!("x-{t}").into(), None,)),
+            (safe_token(), safe_token())
+                .prop_map(|(n, v)| UriParam::Other(format!("x-{n}").into(), Some(v.into()),)),
         ],
         0..4,
     )
@@ -106,9 +101,7 @@ fn via() -> impl Strategy<Value = Via> {
                 (1u8..255).prop_map(ViaParam::Ttl),
                 Just(ViaParam::Alias),
                 any::<u32>().prop_map(|v| {
-                    ViaParam::Received(
-                        std::net::Ipv4Addr::from(v).to_string().into(),
-                    )
+                    ViaParam::Received(std::net::Ipv4Addr::from(v).to_string().into())
                 }),
                 (safe_token(), safe_token()).prop_map(|(n, v)| ViaParam::Other(
                     format!("x-{n}").into(),
@@ -139,7 +132,11 @@ fn from_to() -> impl Strategy<Value = FromTo> {
             if let Some(d) = display {
                 addr = addr.with_display_name(d.trim());
             }
-            FromTo { addr, tag: tag.map(Tag::from), params }
+            FromTo {
+                addr,
+                tag: tag.map(Tag::from),
+                params,
+            }
         })
 }
 

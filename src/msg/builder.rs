@@ -38,7 +38,9 @@ pub struct RequestBuilder {
 impl Request {
     /// Starts building a request.
     pub fn builder(method: Method, uri: impl Into<Uri>) -> RequestBuilder {
-        RequestBuilder { req: Request::new(method, uri) }
+        RequestBuilder {
+            req: Request::new(method, uri),
+        }
     }
 
     /// Advisory conformance check: returns everything questionable about
@@ -52,27 +54,30 @@ impl Request {
             (StdHeaderName::To, self.headers.to().is_some()),
             (StdHeaderName::CallId, self.headers.call_id().is_some()),
             (StdHeaderName::CSeq, self.headers.cseq().is_some()),
-            (StdHeaderName::MaxForwards, self.headers.max_forwards().is_some()),
+            (
+                StdHeaderName::MaxForwards,
+                self.headers.max_forwards().is_some(),
+            ),
         ] {
             if !present {
                 v.push(Violation::MissingHeader(name));
             }
         }
-        if let Some(cseq) = self.headers.cseq() {
-            if cseq.method != self.method {
-                v.push(Violation::CSeqMethodMismatch {
-                    cseq: cseq.method.clone(),
-                    request: self.method.clone(),
-                });
-            }
+        if let Some(cseq) = self.headers.cseq()
+            && cseq.method != self.method
+        {
+            v.push(Violation::CSeqMethodMismatch {
+                cseq: cseq.method.clone(),
+                request: self.method.clone(),
+            });
         }
-        if let Some(declared) = self.headers.content_length() {
-            if declared != self.body.len() as u64 {
-                v.push(Violation::ContentLengthMismatch {
-                    declared,
-                    actual: self.body.len() as u64,
-                });
-            }
+        if let Some(declared) = self.headers.content_length()
+            && declared != self.body.len() as u64
+        {
+            v.push(Violation::ContentLengthMismatch {
+                declared,
+                actual: self.body.len() as u64,
+            });
         }
         for invalid in self.headers.invalid() {
             v.push(Violation::InvalidHeader(invalid.name.clone()));
@@ -150,7 +155,9 @@ impl RequestBuilder {
     /// a conformance check.
     pub fn build(mut self) -> Request {
         if self.req.headers.content_length().is_none() {
-            self.req.headers.set(ContentLength(self.req.body.len() as u64));
+            self.req
+                .headers
+                .set(ContentLength(self.req.body.len() as u64));
         }
         self.req
     }
@@ -202,7 +209,9 @@ impl Response {
     /// Starts building a response; the reason phrase defaults to the
     /// canonical one for `status`.
     pub fn builder(status: StatusCode) -> ResponseBuilder {
-        ResponseBuilder { resp: Response::new(status) }
+        ResponseBuilder {
+            resp: Response::new(status),
+        }
     }
 }
 
@@ -307,9 +316,11 @@ mod tests {
             .build();
         let violations = req.validate();
         assert!(violations.contains(&Violation::MissingHeader(StdHeaderName::Via)));
-        assert!(violations
-            .iter()
-            .any(|v| matches!(v, Violation::CSeqMethodMismatch { .. })));
+        assert!(
+            violations
+                .iter()
+                .any(|v| matches!(v, Violation::CSeqMethodMismatch { .. }))
+        );
     }
 
     #[test]
@@ -323,7 +334,9 @@ Call-ID: cid@h\r\n\
 CSeq: 7 INVITE\r\n\
 Content-Length: 0\r\n\r\n";
         let req = Request::parse(bytes::Bytes::from_static(raw)).unwrap();
-        let resp = Response::builder(StatusCode::RINGING).copied_from(&req).build();
+        let resp = Response::builder(StatusCode::RINGING)
+            .copied_from(&req)
+            .build();
         let text = String::from_utf8(resp.to_bytes().to_vec()).unwrap();
         assert!(text.starts_with("SIP/2.0 180 Ringing\r\n"));
         // compact 'V:' spelling and order preserved

@@ -1,8 +1,8 @@
 //! The [`HeaderType`] trait: generic typed access to headers
 //! (`headers.get::<Supported>()`).
 
-use crate::headers::name::StdHeaderName;
 use crate::headers::Header;
+use crate::headers::name::StdHeaderName;
 
 mod sealed {
     /// Prevents downstream `HeaderType` impls, so the `Header` enum and the

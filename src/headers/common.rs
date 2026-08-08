@@ -1,11 +1,11 @@
 //! Shared building blocks for header types: [`NameAddr`], [`DisplayName`],
 //! [`Q`], [`Tag`].
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::{ParseError, ParseErrorKind};
 use crate::parser::{self, Scanner};
 use crate::uri::Uri;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 use std::borrow::Cow;
 
@@ -25,9 +25,14 @@ impl DisplayName {
     pub fn new(text: impl AsRef<str>) -> DisplayName {
         let text = text.as_ref();
         let is_token_run = !text.is_empty()
-            && text.split(' ').all(|w| !w.is_empty() && w.bytes().all(parser::is_token_char));
+            && text
+                .split(' ')
+                .all(|w| !w.is_empty() && w.bytes().all(parser::is_token_char));
         if is_token_run {
-            DisplayName { raw: ByteStr::from(text), quoted: false }
+            DisplayName {
+                raw: ByteStr::from(text),
+                quoted: false,
+            }
         } else {
             DisplayName {
                 raw: ByteStr::from(parser::escape_quoted(text).into_owned()),
@@ -86,7 +91,11 @@ pub struct NameAddr {
 impl NameAddr {
     /// A bracketed name-addr with no display name: `<uri>`.
     pub fn new(uri: impl Into<Uri>) -> NameAddr {
-        NameAddr { display_name: None, uri: uri.into(), bracketed: true }
+        NameAddr {
+            display_name: None,
+            uri: uri.into(),
+            bracketed: true,
+        }
     }
 
     /// Adds a display name (auto-quoted as needed).
@@ -108,12 +117,20 @@ impl NameAddr {
             let display_name = Some(DisplayName::from_wire(raw, true));
             s.skip_lws();
             let uri = parse_bracketed_uri(s)?;
-            return Ok(NameAddr { display_name, uri, bracketed: true });
+            return Ok(NameAddr {
+                display_name,
+                uri,
+                bracketed: true,
+            });
         }
         // Bare '<'?
         if s.peek() == Some(b'<') {
             let uri = parse_bracketed_uri(s)?;
-            return Ok(NameAddr { display_name: None, uri, bracketed: true });
+            return Ok(NameAddr {
+                display_name: None,
+                uri,
+                bracketed: true,
+            });
         }
         // Either an unquoted token-run display name followed by '<', or a
         // bare addr-spec. Probe for the '<'.
@@ -137,7 +154,11 @@ impl NameAddr {
                     None
                 };
                 let uri = parse_bracketed_uri(s)?;
-                return Ok(NameAddr { display_name, uri, bracketed: true });
+                return Ok(NameAddr {
+                    display_name,
+                    uri,
+                    bracketed: true,
+                });
             }
             if t.is_empty() {
                 break;
@@ -146,7 +167,11 @@ impl NameAddr {
         // Not a name-addr: back up and parse as bare addr-spec.
         s.set_pos(checkpoint);
         let uri = Uri::parse(s, false)?;
-        Ok(NameAddr { display_name: None, uri, bracketed: false })
+        Ok(NameAddr {
+            display_name: None,
+            uri,
+            bracketed: false,
+        })
     }
 }
 
@@ -380,9 +405,12 @@ mod tests {
     fn display_name_auto_quoting() {
         assert_eq!(DisplayName::new("Bob").to_string(), "Bob");
         assert_eq!(DisplayName::new("Bob, Sr.").to_string(), "\"Bob, Sr.\"");
-        assert_eq!(NameAddr::new("sip:a@b.c".parse::<Uri>().unwrap())
-            .with_display_name("Mr. Watson, come here")
-            .to_string(), "\"Mr. Watson, come here\" <sip:a@b.c>");
+        assert_eq!(
+            NameAddr::new("sip:a@b.c".parse::<Uri>().unwrap())
+                .with_display_name("Mr. Watson, come here")
+                .to_string(),
+            "\"Mr. Watson, come here\" <sip:a@b.c>"
+        );
     }
 
     #[test]

@@ -2,13 +2,13 @@
 //! [`Join`], and the free-text headers (`Subject`, `Server`, `User-Agent`,
 //! `Organization`, `Priority`).
 
-use crate::encode::{impl_display_via_encode, put_u64, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode, put_u64};
 use crate::error::{ParseError, ParseErrorKind};
 use crate::headers::accept::{encode_comma_list, parse_comma_list};
 use crate::headers::refer::Replaces;
 use crate::params::Params;
 use crate::parser::{self, Scanner};
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 /// One `Warning` value (RFC 3261 §20.43): a three-digit code, the warning
@@ -34,7 +34,11 @@ pub struct Warning {
 impl Warning {
     /// Creates a warning.
     pub fn new(code: u16, agent: impl Into<ByteStr>, text: impl Into<ByteStr>) -> Warning {
-        Warning { code, agent: agent.into(), text: text.into() }
+        Warning {
+            code,
+            agent: agent.into(),
+            text: text.into(),
+        }
     }
 
     pub(crate) fn parse(s: &mut Scanner) -> Result<Warning, ParseError> {
@@ -131,7 +135,11 @@ pub struct RetryAfter {
 impl RetryAfter {
     /// Creates a `Retry-After`.
     pub fn new(delay: u32) -> RetryAfter {
-        RetryAfter { delay, comment: None, params: Params::new() }
+        RetryAfter {
+            delay,
+            comment: None,
+            params: Params::new(),
+        }
     }
 
     /// The `;duration=` parameter: how long the callee will be reachable
@@ -150,7 +158,11 @@ impl RetryAfter {
             None
         };
         let params = Params::parse(s)?;
-        Ok(RetryAfter { delay, comment, params })
+        Ok(RetryAfter {
+            delay,
+            comment,
+            params,
+        })
     }
 }
 
@@ -363,7 +375,9 @@ mod tests {
 
     #[test]
     fn join_shares_replaces_shape() {
-        let j: Join = "12adf2f34456gs5;to-tag=12345;from-tag=54321".parse().unwrap();
+        let j: Join = "12adf2f34456gs5;to-tag=12345;from-tag=54321"
+            .parse()
+            .unwrap();
         assert_eq!(j.call_id.as_str(), "12adf2f34456gs5");
         assert_eq!(j.to_tag.as_str(), "12345");
     }

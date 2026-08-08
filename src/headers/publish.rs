@@ -1,9 +1,9 @@
 //! Event-state publication headers (RFC 3903): [`SipETag`], [`SipIfMatch`].
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::ParseError;
 use crate::parser::Scanner;
-use crate::ByteStr;
 use bytes::BytesMut;
 
 macro_rules! entity_tag_header {

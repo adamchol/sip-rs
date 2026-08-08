@@ -1,9 +1,9 @@
 //! Generic `;name=value` parameter machinery shared by URIs and headers.
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::{ParseError, ParseErrorKind};
 use crate::parser::{self, Scanner};
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 use std::borrow::Cow;
 
@@ -22,14 +22,20 @@ pub struct ParamValue {
 impl ParamValue {
     /// An unquoted token value.
     pub fn token(raw: impl Into<ByteStr>) -> Self {
-        ParamValue { raw: raw.into(), quoted: false }
+        ParamValue {
+            raw: raw.into(),
+            quoted: false,
+        }
     }
 
     /// A quoted-string value. `content` is the *unescaped* logical value;
     /// escaping is applied on encode.
     pub fn quoted(content: impl AsRef<str>) -> Self {
         let escaped = parser::escape_quoted(content.as_ref()).into_owned();
-        ParamValue { raw: ByteStr::from(escaped), quoted: true }
+        ParamValue {
+            raw: ByteStr::from(escaped),
+            quoted: true,
+        }
     }
 
     /// The raw value: for quoted values, escapes are still present.
@@ -74,12 +80,18 @@ pub struct Param {
 impl Param {
     /// A valueless flag parameter (`;lr`).
     pub fn flag(name: impl Into<ByteStr>) -> Self {
-        Param { name: name.into(), value: None }
+        Param {
+            name: name.into(),
+            value: None,
+        }
     }
 
     /// A `;name=value` parameter.
     pub fn new(name: impl Into<ByteStr>, value: ParamValue) -> Self {
-        Param { name: name.into(), value: Some(value) }
+        Param {
+            name: name.into(),
+            value: Some(value),
+        }
     }
 
     /// The parameter name (case-insensitive on the wire).
@@ -155,7 +167,11 @@ impl Params {
     /// or appending.
     pub fn set(&mut self, name: impl Into<ByteStr>, value: ParamValue) {
         let name = name.into();
-        match self.0.iter_mut().find(|p| p.name.eq_ignore_ascii_case(&name)) {
+        match self
+            .0
+            .iter_mut()
+            .find(|p| p.name.eq_ignore_ascii_case(&name))
+        {
             Some(p) => p.value = Some(value),
             None => self.0.push(Param::new(name, value)),
         }
@@ -171,7 +187,10 @@ impl Params {
 
     /// Removes and returns the first parameter with this name.
     pub fn remove(&mut self, name: &str) -> Option<Param> {
-        let idx = self.0.iter().position(|p| p.name.eq_ignore_ascii_case(name))?;
+        let idx = self
+            .0
+            .iter()
+            .position(|p| p.name.eq_ignore_ascii_case(name))?;
         Some(self.0.remove(idx))
     }
 
@@ -202,7 +221,9 @@ impl Params {
 /// Parses `name[=value]` where name is a token and value is a token-ish run
 /// or a quoted string. Used for header field parameters.
 pub(crate) fn parse_one_param(s: &mut Scanner) -> Result<Param, ParseError> {
-    let name = s.take_token().map_err(|e| ParseError::new(ParseErrorKind::InvalidParam, e.offset))?;
+    let name = s
+        .take_token()
+        .map_err(|e| ParseError::new(ParseErrorKind::InvalidParam, e.offset))?;
     let checkpoint = s.pos();
     s.skip_lws();
     if !s.eat(b'=') {
@@ -211,7 +232,10 @@ pub(crate) fn parse_one_param(s: &mut Scanner) -> Result<Param, ParseError> {
     }
     s.skip_lws();
     let value = parse_param_value(s)?;
-    Ok(Param { name, value: Some(value) })
+    Ok(Param {
+        name,
+        value: Some(value),
+    })
 }
 
 /// Parses a parameter value: quoted string, or a liberal unquoted run
@@ -274,7 +298,10 @@ mod tests {
     #[test]
     fn round_trips() {
         let p = parse_str(";lr;maddr=[2001:db8::1];q=0.5;name=\"say \\\"hi\\\"\"");
-        assert_eq!(p.to_string(), ";lr;maddr=[2001:db8::1];q=0.5;name=\"say \\\"hi\\\"\"");
+        assert_eq!(
+            p.to_string(),
+            ";lr;maddr=[2001:db8::1];q=0.5;name=\"say \\\"hi\\\"\""
+        );
     }
 
     #[test]

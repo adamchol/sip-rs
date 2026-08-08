@@ -2,12 +2,12 @@
 //! `Reject-Contact` — steering requests toward/away from contacts by their
 //! RFC 3840 feature tags.
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::{ParseError, ParseErrorKind};
 use crate::headers::accept::{encode_comma_list, parse_comma_list};
 use crate::params::{self, Param, ParamValue, Params};
 use crate::parser::Scanner;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 /// One `*;params` element of `Accept-Contact` / `Reject-Contact`:
@@ -46,7 +46,11 @@ impl FeaturePref {
     }
 
     /// Adds a feature-tag constraint.
-    pub fn with_feature(mut self, name: impl Into<ByteStr>, value: Option<ParamValue>) -> FeaturePref {
+    pub fn with_feature(
+        mut self,
+        name: impl Into<ByteStr>,
+        value: Option<ParamValue>,
+    ) -> FeaturePref {
         match value {
             Some(v) => self.params.push(Param::new(name, v)),
             None => self.params.push(Param::flag(name)),
@@ -171,7 +175,12 @@ mod tests {
         assert!(a[0].require());
         assert!(a[0].params.contains("audio"));
         assert_eq!(
-            a[1].params.get("+sip.iam").unwrap().value().unwrap().unescaped(),
+            a[1].params
+                .get("+sip.iam")
+                .unwrap()
+                .value()
+                .unwrap()
+                .unescaped(),
             "here"
         );
         assert_eq!(a.to_string(), "*;audio;require, *;+sip.iam=\"here\"");

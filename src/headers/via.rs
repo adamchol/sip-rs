@@ -1,11 +1,11 @@
 //! The `Via` header (RFC 3261 §20.42): [`Via`], [`ViaParam`], [`ViaParams`].
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::{ParseError, ParseErrorKind};
 use crate::params::{self, ParamValue};
 use crate::parser::Scanner;
 use crate::uri::{Host, HostPort, Transport};
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 use core::net::IpAddr;
 
@@ -37,7 +37,11 @@ impl Via {
     /// Creates a `Via` for a transport and sent-by address (no branch —
     /// add one with [`with_branch`](Via::with_branch)).
     pub fn new(transport: Transport, sent_by: impl Into<HostPort>) -> Via {
-        Via { transport, sent_by: sent_by.into(), params: ViaParams::new() }
+        Via {
+            transport,
+            sent_by: sent_by.into(),
+            params: ViaParams::new(),
+        }
     }
 
     /// Sets `;branch=`.
@@ -65,7 +69,11 @@ impl Via {
         s.skip_lws();
         let sent_by = HostPort::parse(s)?;
         let params = ViaParams::parse(s)?;
-        Ok(Via { transport, sent_by, params })
+        Ok(Via {
+            transport,
+            sent_by,
+            params,
+        })
     }
 }
 
@@ -356,7 +364,8 @@ mod tests {
 
     #[test]
     fn round_trip() {
-        let text = "SIP/2.0/TLS client.biloxi.example.com:5061;branch=z9hG4bKnashds7;ttl=8;x-foo=\"b ar\"";
+        let text =
+            "SIP/2.0/TLS client.biloxi.example.com:5061;branch=z9hG4bKnashds7;ttl=8;x-foo=\"b ar\"";
         let via: Via = text.parse().unwrap();
         assert_eq!(via.to_string(), text);
     }
@@ -364,7 +373,9 @@ mod tests {
     #[test]
     fn lws_tolerated_around_slashes() {
         // RFC 4475-style extra whitespace
-        let via: Via = "SIP / 2.0 / UDP 192.0.2.2;branch=z9hG4bK390skdjuw".parse().unwrap();
+        let via: Via = "SIP / 2.0 / UDP 192.0.2.2;branch=z9hG4bK390skdjuw"
+            .parse()
+            .unwrap();
         assert_eq!(via.transport, Transport::Udp);
     }
 

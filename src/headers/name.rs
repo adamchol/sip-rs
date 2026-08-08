@@ -1,8 +1,8 @@
 //! Header names: [`StdHeaderName`] (every header this library knows) and
 //! [`HeaderName`] (any header name, wire form preserved).
 
-use crate::encode::Encode;
 use crate::ByteStr;
+use crate::encode::Encode;
 use bytes::{BufMut, BytesMut};
 use core::fmt;
 
@@ -164,7 +164,9 @@ enum NameRepr {
 impl HeaderName {
     /// A known header name in canonical spelling.
     pub const fn std(name: StdHeaderName) -> HeaderName {
-        HeaderName { repr: NameRepr::Std { name, wire: None } }
+        HeaderName {
+            repr: NameRepr::Std { name, wire: None },
+        }
     }
 
     /// Resolves a wire name: known names (long or compact, any case) become
@@ -173,10 +175,18 @@ impl HeaderName {
     pub fn from_wire(raw: ByteStr) -> HeaderName {
         match StdHeaderName::from_wire(&raw) {
             Some(name) => {
-                let wire = if raw == name.canonical() { None } else { Some(raw) };
-                HeaderName { repr: NameRepr::Std { name, wire } }
+                let wire = if raw == name.canonical() {
+                    None
+                } else {
+                    Some(raw)
+                };
+                HeaderName {
+                    repr: NameRepr::Std { name, wire },
+                }
             }
-            None => HeaderName { repr: NameRepr::Other(raw) },
+            None => HeaderName {
+                repr: NameRepr::Other(raw),
+            },
         }
     }
 
@@ -215,10 +225,10 @@ impl HeaderName {
 
     /// Forces the compact form (`v` for Via) if the header has one.
     pub fn set_compact(&mut self) {
-        if let NameRepr::Std { name, wire } = &mut self.repr {
-            if let Some(c) = name.compact() {
-                *wire = Some(ByteStr::from(c.to_string()));
-            }
+        if let NameRepr::Std { name, wire } = &mut self.repr
+            && let Some(c) = name.compact()
+        {
+            *wire = Some(ByteStr::from(c.to_string()));
         }
     }
 
@@ -293,8 +303,14 @@ mod tests {
         assert_eq!(StdHeaderName::from_wire("via"), Some(StdHeaderName::Via));
         assert_eq!(StdHeaderName::from_wire("v"), Some(StdHeaderName::Via));
         assert_eq!(StdHeaderName::from_wire("V"), Some(StdHeaderName::Via));
-        assert_eq!(StdHeaderName::from_wire("CALL-ID"), Some(StdHeaderName::CallId));
-        assert_eq!(StdHeaderName::from_wire("l"), Some(StdHeaderName::ContentLength));
+        assert_eq!(
+            StdHeaderName::from_wire("CALL-ID"),
+            Some(StdHeaderName::CallId)
+        );
+        assert_eq!(
+            StdHeaderName::from_wire("l"),
+            Some(StdHeaderName::ContentLength)
+        );
         assert_eq!(StdHeaderName::from_wire("X-Custom"), None);
     }
 

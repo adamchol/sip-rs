@@ -19,7 +19,9 @@ impl Version {
 
     /// The canonical `SIP/2.0`.
     pub fn sip_2_0() -> Version {
-        Version { raw: ByteStr::from_static(Self::CANONICAL) }
+        Version {
+            raw: ByteStr::from_static(Self::CANONICAL),
+        }
     }
 
     /// The version text as it appeared on the wire (or `SIP/2.0` if built).
@@ -28,7 +30,8 @@ impl Version {
     }
 
     pub(crate) fn from_wire(raw: ByteStr) -> Option<Version> {
-        raw.eq_ignore_ascii_case(Self::CANONICAL).then_some(Version { raw })
+        raw.eq_ignore_ascii_case(Self::CANONICAL)
+            .then_some(Version { raw })
     }
 }
 

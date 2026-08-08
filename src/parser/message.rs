@@ -2,7 +2,7 @@
 //! framing.
 
 use crate::error::{HeaderParseError, ParseError, ParseErrorKind};
-use crate::headers::{parse_or_degrade, ContentLength, Header, HeaderName, Headers, InvalidHeader};
+use crate::headers::{ContentLength, Header, HeaderName, Headers, InvalidHeader, parse_or_degrade};
 use crate::msg::{Request, Response, SipMessage};
 use crate::parser::{self, Scanner};
 use crate::uri::Uri;
@@ -55,16 +55,15 @@ pub(crate) fn parse_message(buf: Bytes) -> Result<SipMessage, ParseError> {
         if pos == name_start {
             return Err(ParseError::new(ParseErrorKind::InvalidHeaderName, pos));
         }
-        let name_bytes = ByteStr::slice_of(&buf, name_start..pos)
-            .expect("token chars are ascii");
+        let name_bytes = ByteStr::slice_of(&buf, name_start..pos).expect("token chars are ascii");
         // RFC 4475: whitespace before the colon must be tolerated (and
         // preserved for byte-exact round-trips)
         let ws_start = pos;
         while matches!(bytes.get(pos), Some(b' ') | Some(b'\t')) {
             pos += 1;
         }
-        let pre_colon_ws = (pos > ws_start)
-            .then(|| ByteStr::slice_of(&buf, ws_start..pos).expect("ws is ascii"));
+        let pre_colon_ws =
+            (pos > ws_start).then(|| ByteStr::slice_of(&buf, ws_start..pos).expect("ws is ascii"));
         if bytes.get(pos) != Some(&b':') {
             return Err(ParseError::new(ParseErrorKind::MissingColon, pos));
         }
@@ -99,7 +98,10 @@ pub(crate) fn parse_message(buf: Bytes) -> Result<SipMessage, ParseError> {
                     Some(_) => Header::Invalid(InvalidHeader {
                         name: name.clone(),
                         raw: lossy.clone(),
-                        error: HeaderParseError { kind: ParseErrorKind::Utf8, offset: 0 },
+                        error: HeaderParseError {
+                            kind: ParseErrorKind::Utf8,
+                            offset: 0,
+                        },
                     }),
                     None => Header::Other(name.clone(), lossy.clone()),
                 };
@@ -116,7 +118,10 @@ pub(crate) fn parse_message(buf: Bytes) -> Result<SipMessage, ParseError> {
             let available = bytes.len() - pos;
             if expected > available {
                 return Err(ParseError::new(
-                    ParseErrorKind::BodyTooShort { expected, actual: available },
+                    ParseErrorKind::BodyTooShort {
+                        expected,
+                        actual: available,
+                    },
                     pos,
                 ));
             }
@@ -127,12 +132,20 @@ pub(crate) fn parse_message(buf: Bytes) -> Result<SipMessage, ParseError> {
     };
 
     Ok(match start_line {
-        StartLine::Request((method, uri, version)) => {
-            SipMessage::Request(Request { method, uri, version, headers, body })
-        }
-        StartLine::Response((version, status, reason)) => {
-            SipMessage::Response(Response { version, status, reason, headers, body })
-        }
+        StartLine::Request((method, uri, version)) => SipMessage::Request(Request {
+            method,
+            uri,
+            version,
+            headers,
+            body,
+        }),
+        StartLine::Response((version, status, reason)) => SipMessage::Response(Response {
+            version,
+            status,
+            reason,
+            headers,
+            body,
+        }),
     })
 }
 
@@ -147,7 +160,11 @@ fn take_line(bytes: &[u8], pos: usize) -> Result<(usize, usize, usize), ParseErr
     match memchr::memchr(b'\n', &bytes[pos..]) {
         Some(rel) => {
             let nl = pos + rel;
-            let content_end = if nl > pos && bytes[nl - 1] == b'\r' { nl - 1 } else { nl };
+            let content_end = if nl > pos && bytes[nl - 1] == b'\r' {
+                nl - 1
+            } else {
+                nl
+            };
             Ok((pos, content_end, nl + 1))
         }
         // lenient: last line may lack a terminator

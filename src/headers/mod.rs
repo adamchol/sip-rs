@@ -4,8 +4,8 @@
 pub(crate) mod accept;
 pub(crate) mod answer_mode;
 pub(crate) mod auth;
-pub(crate) mod callid;
 pub(crate) mod caller_prefs;
+pub(crate) mod callid;
 pub(crate) mod common;
 pub(crate) mod contact;
 pub(crate) mod content;
@@ -29,17 +29,17 @@ pub(crate) mod traits;
 pub(crate) mod via;
 
 pub use accept::{Accept, AcceptEncoding, AcceptLanguage, Encoding, LanguageRange, MediaRange};
+pub use answer_mode::{AnswerMode, AnswerModeValue, PrivAnswerMode};
 pub use auth::{
     Algorithm, AuthParams, AuthenticationInfo, Authorization, Challenge, Credentials,
     DigestChallenge, DigestCredentials, ProxyAuthenticate, ProxyAuthorization, Qop,
     WwwAuthenticate,
 };
+pub use caller_prefs::{AcceptContact, FeaturePref, RejectContact};
 pub use callid::{CallId, InReplyTo};
 pub use common::{DisplayName, NameAddr, Q, Tag};
 pub use contact::{ContactAddr, ContactHeader, ContactParam, ContactParams};
 pub use content::{ContentDisposition, MediaType};
-pub use answer_mode::{AnswerMode, AnswerModeValue, PrivAnswerMode};
-pub use caller_prefs::{AcceptContact, FeaturePref, RejectContact};
 pub use cseq::{CSeq, RAck, RSeq};
 pub use events::{Event, SubReason, SubState, SubscriptionState};
 pub use fromto::{FromTo, ReplyTo};
@@ -49,27 +49,27 @@ pub use info_headers::{AlertInfo, CallInfo, ErrorInfo, UriWithParams};
 pub use misc::{
     Date, Join, Organization, Priority, RetryAfter, Server, Subject, UserAgent, Warning, Warnings,
 };
-pub use p_headers::{PAssertedIdentity, PPreferredIdentity, Privacy};
-pub use publish::{SipETag, SipIfMatch};
-pub use reason::{Reason, ReasonProtocol, Reasons};
-pub use refer::{ReferSub, ReferTo, ReferredBy, Replaces, TargetDialog};
-pub use session_timer::{MinSE, Refresher, SessionExpires};
 pub use name::{HeaderName, StdHeaderName};
 pub use numeric::{
     ContentLength, Expires, FlowTimer, MaxForwards, MimeVersion, MinExpires, TimestampHeader,
 };
+pub use p_headers::{PAssertedIdentity, PPreferredIdentity, Privacy};
+pub use publish::{SipETag, SipIfMatch};
+pub use reason::{Reason, ReasonProtocol, Reasons};
+pub use refer::{ReferSub, ReferTo, ReferredBy, Replaces, TargetDialog};
 pub use route::{Path, RecordRoute, Route, RouteEntry, ServiceRoute};
+pub use session_timer::{MinSE, Refresher, SessionExpires};
 pub use token_list::{
-    option_tags, Allow, AllowEvents, ContentEncoding, ContentLanguage, ProxyRequire,
-    RequestDisposition, Require, Supported, TokenList, Unsupported,
+    Allow, AllowEvents, ContentEncoding, ContentLanguage, ProxyRequire, RequestDisposition,
+    Require, Supported, TokenList, Unsupported, option_tags,
 };
 pub use traits::HeaderType;
-pub use via::{Via, ViaParam, ViaParams, BRANCH_MAGIC_COOKIE};
+pub use via::{BRANCH_MAGIC_COOKIE, Via, ViaParam, ViaParams};
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::{HeaderParseError, ParseError};
 use crate::parser::Scanner;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 /// One parsed header value, covering every header this library types.
@@ -430,10 +430,7 @@ impl Header {
 
     /// Parses a header value for a known header name. Any error means the
     /// caller should downgrade to [`Header::Invalid`].
-    pub(crate) fn parse_value(
-        name: StdHeaderName,
-        value: &ByteStr,
-    ) -> Result<Header, ParseError> {
+    pub(crate) fn parse_value(name: StdHeaderName, value: &ByteStr) -> Result<Header, ParseError> {
         let mut s = Scanner::new(value.inner());
         let header = match name {
             StdHeaderName::Via => Header::Via(accept::parse_comma_list(&mut s, Via::parse)?),
@@ -457,12 +454,8 @@ impl Header {
             }
             StdHeaderName::MimeVersion => Header::MimeVersion(MimeVersion::parse(&mut s)?),
             StdHeaderName::Accept => Header::Accept(Accept::parse(&mut s)?),
-            StdHeaderName::AcceptEncoding => {
-                Header::AcceptEncoding(AcceptEncoding::parse(&mut s)?)
-            }
-            StdHeaderName::AcceptLanguage => {
-                Header::AcceptLanguage(AcceptLanguage::parse(&mut s)?)
-            }
+            StdHeaderName::AcceptEncoding => Header::AcceptEncoding(AcceptEncoding::parse(&mut s)?),
+            StdHeaderName::AcceptLanguage => Header::AcceptLanguage(AcceptLanguage::parse(&mut s)?),
             StdHeaderName::Allow => Header::Allow(Allow::parse(&mut s)?),
             StdHeaderName::Supported => Header::Supported(Supported::parse(&mut s)?),
             StdHeaderName::Require => Header::Require(Require::parse(&mut s)?),
@@ -477,9 +470,7 @@ impl Header {
             StdHeaderName::Timestamp => Header::Timestamp(TimestampHeader::parse(&mut s)?),
             StdHeaderName::RSeq => Header::RSeq(RSeq::parse(&mut s)?),
             StdHeaderName::RAck => Header::RAck(RAck::parse(&mut s)?),
-            StdHeaderName::Authorization => {
-                Header::Authorization(Authorization::parse(&mut s)?)
-            }
+            StdHeaderName::Authorization => Header::Authorization(Authorization::parse(&mut s)?),
             StdHeaderName::ProxyAuthorization => {
                 Header::ProxyAuthorization(ProxyAuthorization::parse(&mut s)?)
             }
@@ -501,9 +492,7 @@ impl Header {
             StdHeaderName::ReferSub => Header::ReferSub(ReferSub::parse(&mut s)?),
             StdHeaderName::Replaces => Header::Replaces(Replaces::parse(&mut s)?),
             StdHeaderName::TargetDialog => Header::TargetDialog(TargetDialog::parse(&mut s)?),
-            StdHeaderName::SessionExpires => {
-                Header::SessionExpires(SessionExpires::parse(&mut s)?)
-            }
+            StdHeaderName::SessionExpires => Header::SessionExpires(SessionExpires::parse(&mut s)?),
             StdHeaderName::MinSE => Header::MinSE(MinSE::parse(&mut s)?),
             StdHeaderName::Reason => Header::Reason(Reasons::parse(&mut s)?),
             StdHeaderName::SipETag => Header::SipETag(SipETag::parse(&mut s)?),
@@ -525,9 +514,7 @@ impl Header {
             StdHeaderName::Identity => Header::Identity(Identity::parse(&mut s)?),
             StdHeaderName::IdentityInfo => Header::IdentityInfo(IdentityInfo::parse(&mut s)?),
             StdHeaderName::AnswerMode => Header::AnswerMode(AnswerMode::parse(&mut s)?),
-            StdHeaderName::PrivAnswerMode => {
-                Header::PrivAnswerMode(PrivAnswerMode::parse(&mut s)?)
-            }
+            StdHeaderName::PrivAnswerMode => Header::PrivAnswerMode(PrivAnswerMode::parse(&mut s)?),
             StdHeaderName::AcceptContact => Header::AcceptContact(AcceptContact::parse(&mut s)?),
             StdHeaderName::RejectContact => Header::RejectContact(RejectContact::parse(&mut s)?),
             StdHeaderName::ContentLanguage => {
@@ -592,7 +579,9 @@ pub struct Headers {
 impl Headers {
     /// An empty header section.
     pub const fn new() -> Headers {
-        Headers { entries: Vec::new() }
+        Headers {
+            entries: Vec::new(),
+        }
     }
 
     /// Number of header lines.
@@ -619,7 +608,9 @@ impl Headers {
 
     /// All headers of type `T`, in wire order (one item per header line).
     pub fn get_all<'a, T: HeaderType + 'a>(&'a self) -> impl Iterator<Item = &'a T> {
-        self.entries.iter().filter_map(|e| T::from_header(&e.header))
+        self.entries
+            .iter()
+            .filter_map(|e| T::from_header(&e.header))
     }
 
     /// Mutable access to the first header of type `T`. Clears the stored
@@ -678,7 +669,12 @@ impl Headers {
         let name = name.into();
         let value = value.into();
         let header = parse_or_degrade(&name, &value);
-        self.entries.push(HeaderEntry { name, pre_colon_ws: None, raw: None, header });
+        self.entries.push(HeaderEntry {
+            name,
+            pre_colon_ws: None,
+            raw: None,
+            header,
+        });
     }
 
     /// Removes every header line with this name; returns how many were
@@ -696,7 +692,10 @@ impl Headers {
 
     /// The first header line with this name.
     pub fn get_named(&self, name: &HeaderName) -> Option<&Header> {
-        self.entries.iter().find(|e| &e.name == name).map(|e| &e.header)
+        self.entries
+            .iter()
+            .find(|e| &e.name == name)
+            .map(|e| &e.header)
     }
 
     /// Every header that failed typed parsing, for inspecting tolerated
@@ -715,7 +714,12 @@ impl Headers {
         raw: ByteStr,
         header: Header,
     ) {
-        self.entries.push(HeaderEntry { name, pre_colon_ws, raw: Some(raw), header });
+        self.entries.push(HeaderEntry {
+            name,
+            pre_colon_ws,
+            raw: Some(raw),
+            header,
+        });
     }
 
     // ---- named accessors ----
@@ -761,7 +765,9 @@ impl Headers {
             .position(|e| matches!(&e.header, Header::Via(v) if !v.is_empty()))?;
         let entry = &mut self.entries[idx];
         entry.raw = None;
-        let Header::Via(vias) = &mut entry.header else { unreachable!() };
+        let Header::Via(vias) = &mut entry.header else {
+            unreachable!()
+        };
         let via = vias.remove(0);
         if vias.is_empty() {
             self.entries.remove(idx);
@@ -845,7 +851,8 @@ impl Headers {
 
     /// Every contact address, across `Contact` lines (empty for `*`).
     pub fn contacts(&self) -> impl Iterator<Item = &ContactAddr> {
-        self.get_all::<ContactHeader>().flat_map(|c| c.addrs().iter())
+        self.get_all::<ContactHeader>()
+            .flat_map(|c| c.addrs().iter())
     }
 
     /// Every `Route` entry, flattened across lines, in wire order.
@@ -898,7 +905,12 @@ impl Headers {
 }
 
 fn entry_for(header: Header) -> HeaderEntry {
-    HeaderEntry { name: header.name(), pre_colon_ws: None, raw: None, header }
+    HeaderEntry {
+        name: header.name(),
+        pre_colon_ws: None,
+        raw: None,
+        header,
+    }
 }
 
 /// Parses a value for `name`, degrading to `Other`/`Invalid` instead of
@@ -941,6 +953,8 @@ impl Encode for Headers {
 
 impl FromIterator<Header> for Headers {
     fn from_iter<I: IntoIterator<Item = Header>>(iter: I) -> Headers {
-        Headers { entries: iter.into_iter().map(entry_for).collect() }
+        Headers {
+            entries: iter.into_iter().map(entry_for).collect(),
+        }
     }
 }

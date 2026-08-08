@@ -64,7 +64,10 @@ fn ipv6_received_param() {
             .parse()
             .unwrap();
     assert_eq!(via.sent_by.port, Some(6050));
-    assert_eq!(via.params.received(), Some("2001:db8::9:255".parse().unwrap()));
+    assert_eq!(
+        via.params.received(),
+        Some("2001:db8::9:255".parse().unwrap())
+    );
 }
 
 /// RFC 5118 §4.7-style: IPv4-mapped IPv6 addresses.
@@ -79,8 +82,16 @@ fn ipv4_mapped_ipv6() {
 /// RFC 5118 §4.8-style: multiple `::` is invalid.
 #[test]
 fn double_colon_run_rejected() {
-    assert!("sip:user@[2001:db8:::192.0.2.1]".parse::<sip_rs::SipUri>().is_err());
-    assert!("sip:user@[2001:db8::9::1]".parse::<sip_rs::SipUri>().is_err());
+    assert!(
+        "sip:user@[2001:db8:::192.0.2.1]"
+            .parse::<sip_rs::SipUri>()
+            .is_err()
+    );
+    assert!(
+        "sip:user@[2001:db8::9::1]"
+            .parse::<sip_rs::SipUri>()
+            .is_err()
+    );
 }
 
 /// SDP-carrying INVITE with IPv6 SDP body and IPv6 topmost Via over TCP.

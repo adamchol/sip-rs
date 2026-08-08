@@ -1,12 +1,12 @@
 //! Cryptographic identity headers: [`Identity`] (RFC 8224, PASSporT/STIR)
 //! and the legacy [`IdentityInfo`] (RFC 4474).
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::{ParseError, ParseErrorKind};
 use crate::params::Params;
 use crate::parser::Scanner;
 use crate::uri::Uri;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 /// The `Identity` header (RFC 8224): a signed PASSporT protecting the
@@ -33,14 +33,21 @@ pub struct Identity {
 impl Identity {
     /// Creates an `Identity` from a signed PASSporT string.
     pub fn new(signed: impl Into<ByteStr>) -> Identity {
-        Identity { signed: signed.into(), params: Params::new() }
+        Identity {
+            signed: signed.into(),
+            params: Params::new(),
+        }
     }
 
     /// The `;info=` URI (certificate location), with its angle brackets
     /// stripped.
     pub fn info(&self) -> Option<&str> {
         let raw = self.params.value_of("info")?;
-        Some(raw.strip_prefix('<').and_then(|r| r.strip_suffix('>')).unwrap_or(raw))
+        Some(
+            raw.strip_prefix('<')
+                .and_then(|r| r.strip_suffix('>'))
+                .unwrap_or(raw),
+        )
     }
 
     /// The `;alg=` signing algorithm (`ES256`).
@@ -181,7 +188,9 @@ mod tests {
 
     #[test]
     fn identity_info_legacy() {
-        let i: IdentityInfo = "<https://atlanta.example.com/atlanta.cer>;alg=rsa-sha1".parse().unwrap();
+        let i: IdentityInfo = "<https://atlanta.example.com/atlanta.cer>;alg=rsa-sha1"
+            .parse()
+            .unwrap();
         assert_eq!(i.alg(), Some("rsa-sha1"));
     }
 }

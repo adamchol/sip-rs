@@ -2,13 +2,13 @@
 //! [`ReferredBy`] (RFC 3892), [`ReferSub`] (RFC 4488), [`Replaces`]
 //! (RFC 3891), [`TargetDialog`] (RFC 4538).
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::{ParseError, ParseErrorKind};
 use crate::headers::common::NameAddr;
 use crate::params::Params;
 use crate::parser::{self, Scanner};
 use crate::uri::{SipUri, Uri};
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 /// The `Refer-To` header (RFC 3515): who the recipient of a REFER should
@@ -38,7 +38,10 @@ pub struct ReferTo {
 impl ReferTo {
     /// Creates a `Refer-To` for a target (blind transfer).
     pub fn new(addr: impl Into<NameAddr>) -> ReferTo {
-        ReferTo { addr: addr.into(), params: Params::new() }
+        ReferTo {
+            addr: addr.into(),
+            params: Params::new(),
+        }
     }
 
     /// Creates a `Refer-To` whose target URI embeds `Replaces` (attended
@@ -94,7 +97,11 @@ pub struct ReferredBy {
 impl ReferredBy {
     /// Creates a `Referred-By`.
     pub fn new(addr: impl Into<NameAddr>) -> ReferredBy {
-        ReferredBy { addr: addr.into(), cid: None, params: Params::new() }
+        ReferredBy {
+            addr: addr.into(),
+            cid: None,
+            params: Params::new(),
+        }
     }
 
     pub(crate) fn parse(s: &mut Scanner) -> Result<ReferredBy, ParseError> {
@@ -141,7 +148,10 @@ pub struct ReferSub {
 impl ReferSub {
     /// `Refer-Sub: false` — request no implicit subscription.
     pub fn suppressed() -> ReferSub {
-        ReferSub { value: false, params: Params::new() }
+        ReferSub {
+            value: false,
+            params: Params::new(),
+        }
     }
 
     pub(crate) fn parse(s: &mut Scanner) -> Result<ReferSub, ParseError> {
@@ -222,7 +232,13 @@ impl Replaces {
         let to_tag = take_required_tag(&mut params, s, "to-tag")?;
         let from_tag = take_required_tag(&mut params, s, "from-tag")?;
         let early_only = params.remove("early-only").is_some();
-        Ok(Replaces { call_id, to_tag, from_tag, early_only, params })
+        Ok(Replaces {
+            call_id,
+            to_tag,
+            from_tag,
+            early_only,
+            params,
+        })
     }
 }
 
@@ -295,7 +311,12 @@ impl TargetDialog {
         };
         let local_tag = take(&mut params, "local-tag");
         let remote_tag = take(&mut params, "remote-tag");
-        Ok(TargetDialog { call_id, local_tag, remote_tag, params })
+        Ok(TargetDialog {
+            call_id,
+            local_tag,
+            remote_tag,
+            params,
+        })
     }
 }
 
@@ -330,7 +351,9 @@ mod tests {
 
     #[test]
     fn refer_to_simple() {
-        let r: ReferTo = "<sip:carol@cleveland.example.org;method=INVITE>".parse().unwrap();
+        let r: ReferTo = "<sip:carol@cleveland.example.org;method=INVITE>"
+            .parse()
+            .unwrap();
         assert_eq!(
             r.addr.uri.sip().unwrap().params.method(),
             Some(&crate::Method::Invite)
@@ -364,18 +387,31 @@ mod tests {
 
     #[test]
     fn replaces_requires_tags() {
-        assert!("98732@sip.example.com;to-tag=x".parse::<Replaces>().is_err());
-        let r: Replaces = "98732@sip.example.com;to-tag=x;from-tag=y;early-only".parse().unwrap();
+        assert!(
+            "98732@sip.example.com;to-tag=x"
+                .parse::<Replaces>()
+                .is_err()
+        );
+        let r: Replaces = "98732@sip.example.com;to-tag=x;from-tag=y;early-only"
+            .parse()
+            .unwrap();
         assert!(r.early_only);
-        assert_eq!(r.to_string(), "98732@sip.example.com;to-tag=x;from-tag=y;early-only");
+        assert_eq!(
+            r.to_string(),
+            "98732@sip.example.com;to-tag=x;from-tag=y;early-only"
+        );
     }
 
     #[test]
     fn referred_by_with_cid() {
-        let r: ReferredBy = "<sip:referrer@referrer.example>;cid=\"20398823.2UWQFN309shb3@referrer.example\""
-            .parse()
-            .unwrap();
-        assert_eq!(r.cid.as_deref(), Some("20398823.2UWQFN309shb3@referrer.example"));
+        let r: ReferredBy =
+            "<sip:referrer@referrer.example>;cid=\"20398823.2UWQFN309shb3@referrer.example\""
+                .parse()
+                .unwrap();
+        assert_eq!(
+            r.cid.as_deref(),
+            Some("20398823.2UWQFN309shb3@referrer.example")
+        );
         assert_eq!(
             r.to_string(),
             "<sip:referrer@referrer.example>;cid=\"20398823.2UWQFN309shb3@referrer.example\""

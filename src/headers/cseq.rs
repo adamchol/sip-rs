@@ -1,10 +1,10 @@
 //! Sequence-number headers: [`CSeq`] (RFC 3261), [`RSeq`] and [`RAck`]
 //! (RFC 3262 reliable provisional responses).
 
-use crate::encode::{impl_display_via_encode, put_u64, Encode};
+use crate::Method;
+use crate::encode::{Encode, impl_display_via_encode, put_u64};
 use crate::error::ParseError;
 use crate::parser::Scanner;
-use crate::Method;
 use bytes::{BufMut, BytesMut};
 
 /// The `CSeq` header: sequence number plus request method.

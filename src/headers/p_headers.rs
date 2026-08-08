@@ -1,12 +1,12 @@
 //! Private-extension headers for trusted networks (RFC 3325):
 //! `P-Asserted-Identity`, `P-Preferred-Identity`, plus `Privacy` (RFC 3323).
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::ParseError;
 use crate::headers::accept::{encode_comma_list, parse_comma_list};
 use crate::headers::common::NameAddr;
 use crate::parser::Scanner;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 macro_rules! identity_list_header {
@@ -169,8 +169,9 @@ mod tests {
 
     #[test]
     fn asserted_identity_list() {
-        let p: PAssertedIdentity =
-            "\"Cullen Jennings\" <sip:fluffy@cisco.com>, tel:+14085264000".parse().unwrap();
+        let p: PAssertedIdentity = "\"Cullen Jennings\" <sip:fluffy@cisco.com>, tel:+14085264000"
+            .parse()
+            .unwrap();
         assert_eq!(p.len(), 2);
         assert_eq!(p.sip_identity().unwrap().host().as_str(), "cisco.com");
         assert_eq!(p.tel_identity().unwrap().number(), "+14085264000");

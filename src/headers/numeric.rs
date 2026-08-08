@@ -1,10 +1,10 @@
 //! Numeric-valued headers: [`MaxForwards`], [`Expires`], [`MinExpires`],
 //! [`ContentLength`], [`MimeVersion`], [`TimestampHeader`].
 
-use crate::encode::{impl_display_via_encode, put_u64, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode, put_u64};
 use crate::error::ParseError;
 use crate::parser::Scanner;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 macro_rules! numeric_header {
@@ -178,7 +178,14 @@ impl Encode for TimestampHeader {
     }
 }
 
-impl_display_via_encode!(MaxForwards, Expires, MinExpires, ContentLength, MimeVersion, TimestampHeader);
+impl_display_via_encode!(
+    MaxForwards,
+    Expires,
+    MinExpires,
+    ContentLength,
+    MimeVersion,
+    TimestampHeader
+);
 
 #[cfg(test)]
 mod tests {
@@ -201,11 +208,8 @@ mod tests {
 
     #[test]
     fn timestamp_preserves_precision() {
-        let t: TimestampHeader = crate::parser::parse_complete(
-            "54.2100 0.50",
-            TimestampHeader::parse,
-        )
-        .unwrap();
+        let t: TimestampHeader =
+            crate::parser::parse_complete("54.2100 0.50", TimestampHeader::parse).unwrap();
         assert_eq!(t.value, "54.2100");
         assert_eq!(t.seconds(), Some(54.21));
         assert_eq!(t.to_string(), "54.2100 0.50"); // exact digits kept

@@ -1,11 +1,11 @@
 //! [`Request`].
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::Method;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::ParseError;
 use crate::headers::{ContentLength, Headers, MediaType};
 use crate::uri::Uri;
 use crate::version::Version;
-use crate::Method;
 use bytes::{BufMut, Bytes, BytesMut};
 
 /// A SIP request.
@@ -41,10 +41,9 @@ impl Request {
     pub fn parse(buf: impl Into<Bytes>) -> Result<Request, ParseError> {
         match super::SipMessage::parse(buf)? {
             super::SipMessage::Request(r) => Ok(r),
-            super::SipMessage::Response(_) => Err(ParseError::new(
-                crate::ParseErrorKind::InvalidStartLine,
-                0,
-            )),
+            super::SipMessage::Response(_) => {
+                Err(ParseError::new(crate::ParseErrorKind::InvalidStartLine, 0))
+            }
         }
     }
 

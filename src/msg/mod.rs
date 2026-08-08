@@ -8,7 +8,7 @@ pub use builder::{RequestBuilder, ResponseBuilder, Violation};
 pub use request::Request;
 pub use response::Response;
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::ParseError;
 use crate::headers::Headers;
 use bytes::{Bytes, BytesMut};

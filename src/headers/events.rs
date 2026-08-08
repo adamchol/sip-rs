@@ -1,11 +1,11 @@
 //! SIP event notification headers (RFC 6665): [`Event`],
 //! [`SubscriptionState`].
 
-use crate::encode::{impl_display_via_encode, put_u64, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode, put_u64};
 use crate::error::ParseError;
 use crate::params::Params;
 use crate::parser::Scanner;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 /// The `Event` header (RFC 6665): which event package a SUBSCRIBE/NOTIFY
@@ -33,7 +33,11 @@ pub struct Event {
 impl Event {
     /// Creates an `Event` for a package.
     pub fn new(package: impl Into<ByteStr>) -> Event {
-        Event { package: package.into(), id: None, params: Params::new() }
+        Event {
+            package: package.into(),
+            id: None,
+            params: Params::new(),
+        }
     }
 
     /// The `refer` event package (RFC 3515).
@@ -54,7 +58,11 @@ impl Event {
         let id = params
             .remove("id")
             .and_then(|p| p.value().map(|v| ByteStr::from(v.as_str())));
-        Ok(Event { package, id, params })
+        Ok(Event {
+            package,
+            id,
+            params,
+        })
     }
 }
 
@@ -222,10 +230,17 @@ impl SubscriptionState {
         let mut params = Params::parse(s)?;
         let expires = take_u32(&mut params, "expires");
         let retry_after = take_u32(&mut params, "retry-after");
-        let reason = params
-            .remove("reason")
-            .and_then(|p| p.value().map(|v| SubReason::from_token(ByteStr::from(v.as_str()))));
-        Ok(SubscriptionState { state, expires, retry_after, reason, params })
+        let reason = params.remove("reason").and_then(|p| {
+            p.value()
+                .map(|v| SubReason::from_token(ByteStr::from(v.as_str())))
+        });
+        Ok(SubscriptionState {
+            state,
+            expires,
+            retry_after,
+            reason,
+            params,
+        })
     }
 }
 
@@ -290,7 +305,9 @@ mod tests {
         assert_eq!(s.expires, Some(599));
         assert_eq!(s.to_string(), "active;expires=599");
 
-        let s: SubscriptionState = "terminated;reason=probation;retry-after=120".parse().unwrap();
+        let s: SubscriptionState = "terminated;reason=probation;retry-after=120"
+            .parse()
+            .unwrap();
         assert_eq!(s.reason, Some(SubReason::Probation));
         assert_eq!(s.retry_after, Some(120));
     }
@@ -299,6 +316,9 @@ mod tests {
     fn unknown_tokens_preserved() {
         let s: SubscriptionState = "frozen;reason=solar-flare".parse().unwrap();
         assert_eq!(s.state, SubState::Other(ByteStr::from("frozen")));
-        assert_eq!(s.reason, Some(SubReason::Other(ByteStr::from("solar-flare"))));
+        assert_eq!(
+            s.reason,
+            Some(SubReason::Other(ByteStr::from("solar-flare")))
+        );
     }
 }

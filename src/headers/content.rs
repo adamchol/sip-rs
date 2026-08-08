@@ -1,11 +1,11 @@
 //! Body-describing headers: [`MediaType`] (`Content-Type`),
 //! [`ContentDisposition`], and friends.
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::ParseError;
 use crate::params::{ParamValue, Params};
 use crate::parser::Scanner;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 /// A media type (`application/sdp`, `multipart/mixed;boundary=...`), the
@@ -31,12 +31,19 @@ pub struct MediaType {
 impl MediaType {
     /// Creates a media type.
     pub fn new(kind: impl Into<ByteStr>, subtype: impl Into<ByteStr>) -> MediaType {
-        MediaType { kind: kind.into(), subtype: subtype.into(), params: Params::new() }
+        MediaType {
+            kind: kind.into(),
+            subtype: subtype.into(),
+            params: Params::new(),
+        }
     }
 
     /// `application/sdp`.
     pub fn sdp() -> MediaType {
-        MediaType::new(ByteStr::from_static("application"), ByteStr::from_static("sdp"))
+        MediaType::new(
+            ByteStr::from_static("application"),
+            ByteStr::from_static("sdp"),
+        )
     }
 
     /// `text/plain`.
@@ -46,12 +53,18 @@ impl MediaType {
 
     /// `application/dtmf-relay` (INFO DTMF).
     pub fn dtmf_relay() -> MediaType {
-        MediaType::new(ByteStr::from_static("application"), ByteStr::from_static("dtmf-relay"))
+        MediaType::new(
+            ByteStr::from_static("application"),
+            ByteStr::from_static("dtmf-relay"),
+        )
     }
 
     /// `message/sipfrag` (REFER NOTIFY bodies, RFC 3420).
     pub fn sipfrag() -> MediaType {
-        MediaType::new(ByteStr::from_static("message"), ByteStr::from_static("sipfrag"))
+        MediaType::new(
+            ByteStr::from_static("message"),
+            ByteStr::from_static("sipfrag"),
+        )
     }
 
     /// Case-insensitive type/subtype comparison (parameters ignored).
@@ -73,7 +86,11 @@ impl MediaType {
         s.skip_lws();
         let subtype = media_token(s)?;
         let params = Params::parse(s)?;
-        Ok(MediaType { kind, subtype, params })
+        Ok(MediaType {
+            kind,
+            subtype,
+            params,
+        })
     }
 }
 
@@ -126,7 +143,10 @@ pub struct ContentDisposition {
 impl ContentDisposition {
     /// Creates a disposition.
     pub fn new(disposition: impl Into<ByteStr>) -> ContentDisposition {
-        ContentDisposition { disposition: disposition.into(), params: Params::new() }
+        ContentDisposition {
+            disposition: disposition.into(),
+            params: Params::new(),
+        }
     }
 
     /// `session` — the body describes the session (SDP).
@@ -143,7 +163,10 @@ impl ContentDisposition {
         s.skip_lws();
         let disposition = s.take_token()?;
         let params = Params::parse(s)?;
-        Ok(ContentDisposition { disposition, params })
+        Ok(ContentDisposition {
+            disposition,
+            params,
+        })
     }
 }
 
@@ -170,13 +193,23 @@ mod tests {
 
     #[test]
     fn content_type_with_params() {
-        let mt: MediaType = "multipart/mixed;boundary=\"gc0p4Jq0M2Yt08jU534c0p\"".parse().unwrap();
+        let mt: MediaType = "multipart/mixed;boundary=\"gc0p4Jq0M2Yt08jU534c0p\""
+            .parse()
+            .unwrap();
         assert!(mt.is("multipart", "MIXED"));
         assert_eq!(
-            mt.params.get("boundary").unwrap().value().unwrap().unescaped(),
+            mt.params
+                .get("boundary")
+                .unwrap()
+                .value()
+                .unwrap()
+                .unescaped(),
             "gc0p4Jq0M2Yt08jU534c0p"
         );
-        assert_eq!(mt.to_string(), "multipart/mixed;boundary=\"gc0p4Jq0M2Yt08jU534c0p\"");
+        assert_eq!(
+            mt.to_string(),
+            "multipart/mixed;boundary=\"gc0p4Jq0M2Yt08jU534c0p\""
+        );
     }
 
     #[test]

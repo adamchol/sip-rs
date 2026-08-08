@@ -1,7 +1,7 @@
 //! Internal byte-cursor over a [`Bytes`] buffer that every parser builds on.
 
-use crate::error::{ParseError, ParseErrorKind};
 use crate::ByteStr;
+use crate::error::{ParseError, ParseErrorKind};
 use bytes::Bytes;
 
 /// A cursor over a `Bytes` buffer producing zero-copy [`ByteStr`] slices.
@@ -119,8 +119,9 @@ impl<'a> Scanner<'a> {
             match self.bump() {
                 Some(b'"') => {
                     let end = self.pos - 1;
-                    return ByteStr::slice_of(self.buf, start..end)
-                        .map_err(|e| ParseError::new(ParseErrorKind::Utf8, start + e.valid_up_to()));
+                    return ByteStr::slice_of(self.buf, start..end).map_err(|e| {
+                        ParseError::new(ParseErrorKind::Utf8, start + e.valid_up_to())
+                    });
                 }
                 Some(b'\\') => {
                     if self.bump().is_none() {
@@ -155,9 +156,7 @@ impl<'a> Scanner<'a> {
                     if self.buf.get(probe) == Some(&b'\n') {
                         probe += 1;
                     }
-                    if probe > self.pos
-                        && matches!(self.buf.get(probe), Some(b' ') | Some(b'\t'))
-                    {
+                    if probe > self.pos && matches!(self.buf.get(probe), Some(b' ') | Some(b'\t')) {
                         self.pos = probe + 1;
                     } else {
                         break;
@@ -260,7 +259,10 @@ mod tests {
     fn numbers_overflow_checked() {
         let (buf, _) = scan("4294967296");
         let mut s = Scanner::new(&buf);
-        assert_eq!(s.parse_u32().unwrap_err().kind, ParseErrorKind::IntegerOverflow);
+        assert_eq!(
+            s.parse_u32().unwrap_err().kind,
+            ParseErrorKind::IntegerOverflow
+        );
     }
 
     #[test]

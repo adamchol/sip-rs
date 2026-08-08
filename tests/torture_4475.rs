@@ -3,16 +3,16 @@
 //! malformed messages that must either degrade per-header or fail fatally.
 
 use bytes::Bytes;
-use sip_rs::{
-    Method, ParseErrorKind, Request, SipMessage, StatusCode, SubState, Transport, Uri,
-};
+use sip_rs::{Method, ParseErrorKind, Request, SipMessage, StatusCode, SubState, Transport, Uri};
 
 fn parse(raw: impl Into<Bytes>) -> SipMessage {
     SipMessage::parse(raw.into()).expect("message must parse")
 }
 
 fn parse_err(raw: &'static [u8]) -> ParseErrorKind {
-    SipMessage::parse(Bytes::from_static(raw)).expect_err("message must be rejected").kind
+    SipMessage::parse(Bytes::from_static(raw))
+        .expect_err("message must be rejected")
+        .kind
 }
 
 /// RFC 4475 §3.1.1.1-style: a short tortuous INVITE full of legal
@@ -59,10 +59,19 @@ secondparam ; q = 0.33\r\n\
     assert_eq!(req.method, Method::Invite);
     let h = &req.headers;
     assert_eq!(h.invalid().count(), 0, "every header must parse typed");
-    assert_eq!(h.to().unwrap().tag.as_ref().unwrap().as_str(), "1918181833n");
+    assert_eq!(
+        h.to().unwrap().tag.as_ref().unwrap().as_str(),
+        "1918181833n"
+    );
     assert_eq!(h.from().unwrap().tag.as_ref().unwrap().as_str(), "98asjd8");
     assert_eq!(
-        h.from().unwrap().addr.display_name.as_ref().unwrap().value(),
+        h.from()
+            .unwrap()
+            .addr
+            .display_name
+            .as_ref()
+            .unwrap()
+            .value(),
         "J Rosenberg \\\""
     );
     assert_eq!(h.max_forwards(), Some(68));
@@ -98,7 +107,10 @@ Content-Length: 0\r\n\
     let req = msg.request().unwrap();
     assert_eq!(req.method.as_str(), "!interesting-Method0!*%!`'~");
     let user = &req.uri.sip().unwrap().user.as_ref().unwrap().user;
-    assert_eq!(user.as_str(), "1_unusual.URI~(to-be!sure)&isn't+it$/crazy?,/;;*");
+    assert_eq!(
+        user.as_str(),
+        "1_unusual.URI~(to-be!sure)&isn't+it$/crazy?,/;;*"
+    );
     assert_eq!(req.headers.invalid().count(), 0);
     assert_eq!(
         req.headers.from().unwrap().tag.as_ref().unwrap().as_str(),
@@ -146,7 +158,10 @@ Content-Length: 0\r\n\
     let msg = parse(Bytes::from_static(raw));
     let req = msg.request().unwrap();
     let uri = req.uri.sip().unwrap();
-    assert_eq!(uri.user.as_ref().unwrap().user.as_str(), "user;par=u%40example.net");
+    assert_eq!(
+        uri.user.as_ref().unwrap().user.as_str(),
+        "user;par=u%40example.net"
+    );
     assert_eq!(uri.host().as_str(), "example.com");
     assert_eq!(req.headers.invalid().count(), 0);
 }
@@ -204,7 +219,10 @@ Content-Length: 9999\r\n\
 \r\n\
 tiny body",
     );
-    assert!(matches!(err, ParseErrorKind::BodyTooShort { expected: 9999, .. }));
+    assert!(matches!(
+        err,
+        ParseErrorKind::BodyTooShort { expected: 9999, .. }
+    ));
 }
 
 /// RFC 4475 §3.1.2.3-style: negative Content-Length can't be typed; the
@@ -308,10 +326,11 @@ Content-Length: 0\r\n\
 \r\n",
     ))
     .unwrap();
-    assert!(req
-        .validate()
-        .iter()
-        .any(|v| matches!(v, sip_rs::Violation::CSeqMethodMismatch { .. })));
+    assert!(
+        req.validate()
+            .iter()
+            .any(|v| matches!(v, sip_rs::Violation::CSeqMethodMismatch { .. }))
+    );
 }
 
 /// RFC 4475 §3.1.2.19-style: unknown Request-URI scheme must still parse

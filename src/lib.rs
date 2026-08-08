@@ -89,26 +89,25 @@ pub use bytestr::ByteStr;
 pub use encode::Encode;
 pub use error::{HeaderParseError, ParseError, ParseErrorKind};
 pub use headers::{
-    option_tags, Accept, AcceptContact, AcceptEncoding, AcceptLanguage, AlertInfo, Algorithm,
-    Allow, AllowEvents, AnswerMode, AnswerModeValue, AuthParams, AuthenticationInfo,
-    Authorization, CSeq, CallId, CallInfo, Challenge, ContentLanguage, Credentials, Date,
-    DigestChallenge, DigestCredentials, Diversion, ErrorInfo, FeaturePref, FlowTimer,
-    HistoryEntry, HistoryInfo, Identity, IdentityInfo, Join, Organization, PAssertedIdentity,
-    PPreferredIdentity, PrivAnswerMode, Privacy, ProxyAuthenticate, ProxyAuthorization, Qop,
-    RejectContact, RetryAfter, Server, Subject, UriWithParams, UserAgent, Warning, Warnings,
-    WwwAuthenticate,
-    ContactAddr, ContactHeader, ContactParam, ContactParams, ContentDisposition, ContentEncoding,
-    ContentLength, DisplayName, Encoding, Event, Expires, FromTo, Header, HeaderName, HeaderType,
-    Headers, InReplyTo, InvalidHeader, LanguageRange, MaxForwards, MediaRange, MediaType,
-    MimeVersion, MinExpires, MinSE, NameAddr, Path, ProxyRequire, Q, RAck, RSeq, Reason,
-    ReasonProtocol, Reasons, RecordRoute, ReferSub, ReferTo, ReferredBy, Refresher, Replaces,
-    ReplyTo, RequestDisposition, Require, Route, RouteEntry, ServiceRoute, SessionExpires,
-    SipETag, SipIfMatch, StdHeaderName, SubReason, SubState, SubscriptionState, Supported, Tag,
-    TargetDialog, TimestampHeader, TokenList, Unsupported, Via, ViaParam, ViaParams,
-    BRANCH_MAGIC_COOKIE,
+    Accept, AcceptContact, AcceptEncoding, AcceptLanguage, AlertInfo, Algorithm, Allow,
+    AllowEvents, AnswerMode, AnswerModeValue, AuthParams, AuthenticationInfo, Authorization,
+    BRANCH_MAGIC_COOKIE, CSeq, CallId, CallInfo, Challenge, ContactAddr, ContactHeader,
+    ContactParam, ContactParams, ContentDisposition, ContentEncoding, ContentLanguage,
+    ContentLength, Credentials, Date, DigestChallenge, DigestCredentials, DisplayName, Diversion,
+    Encoding, ErrorInfo, Event, Expires, FeaturePref, FlowTimer, FromTo, Header, HeaderName,
+    HeaderType, Headers, HistoryEntry, HistoryInfo, Identity, IdentityInfo, InReplyTo,
+    InvalidHeader, Join, LanguageRange, MaxForwards, MediaRange, MediaType, MimeVersion,
+    MinExpires, MinSE, NameAddr, Organization, PAssertedIdentity, PPreferredIdentity, Path,
+    PrivAnswerMode, Privacy, ProxyAuthenticate, ProxyAuthorization, ProxyRequire, Q, Qop, RAck,
+    RSeq, Reason, ReasonProtocol, Reasons, RecordRoute, ReferSub, ReferTo, ReferredBy, Refresher,
+    RejectContact, Replaces, ReplyTo, RequestDisposition, Require, RetryAfter, Route, RouteEntry,
+    Server, ServiceRoute, SessionExpires, SipETag, SipIfMatch, StdHeaderName, SubReason, SubState,
+    Subject, SubscriptionState, Supported, Tag, TargetDialog, TimestampHeader, TokenList,
+    Unsupported, UriWithParams, UserAgent, Via, ViaParam, ViaParams, Warning, Warnings,
+    WwwAuthenticate, option_tags,
 };
-pub use msg::{Request, RequestBuilder, Response, ResponseBuilder, SipMessage, Violation};
 pub use method::Method;
+pub use msg::{Request, RequestBuilder, Response, ResponseBuilder, SipMessage, Violation};
 pub use params::{Param, ParamValue, Params};
 pub use status::{InvalidStatusCode, StatusCode, StatusKind};
 pub use uri::{

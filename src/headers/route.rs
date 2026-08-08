@@ -1,7 +1,7 @@
 //! Routing headers sharing the `name-addr *(;params)` shape: `Route`,
 //! `Record-Route` (RFC 3261), `Path` (RFC 3327), `Service-Route` (RFC 3608).
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::ParseError;
 use crate::headers::common::NameAddr;
 use crate::params::Params;
@@ -29,7 +29,10 @@ pub struct RouteEntry {
 impl RouteEntry {
     /// Creates a route entry for a URI.
     pub fn new(addr: impl Into<NameAddr>) -> RouteEntry {
-        RouteEntry { addr: addr.into(), params: Params::new() }
+        RouteEntry {
+            addr: addr.into(),
+            params: Params::new(),
+        }
     }
 
     /// The route target URI.
@@ -165,7 +168,9 @@ mod tests {
 
     #[test]
     fn parses_list() {
-        let list: Route = "<sip:p1.example.com;lr>, <sip:p2.domain.com;lr>;x=1".parse().unwrap();
+        let list: Route = "<sip:p1.example.com;lr>, <sip:p2.domain.com;lr>;x=1"
+            .parse()
+            .unwrap();
         assert_eq!(list.len(), 2);
         assert!(list[0].is_loose_router());
         assert_eq!(list[1].params.value_of("x"), Some("1"));

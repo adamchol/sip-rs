@@ -1,6 +1,6 @@
 //! Session-timer headers (RFC 4028): [`SessionExpires`], [`MinSE`].
 
-use crate::encode::{impl_display_via_encode, put_u64, Encode};
+use crate::encode::{Encode, impl_display_via_encode, put_u64};
 use crate::error::ParseError;
 use crate::params::Params;
 use crate::parser::Scanner;
@@ -48,7 +48,11 @@ pub struct SessionExpires {
 impl SessionExpires {
     /// Creates a `Session-Expires` with the given interval.
     pub fn new(interval: u32) -> SessionExpires {
-        SessionExpires { interval, refresher: None, params: Params::new() }
+        SessionExpires {
+            interval,
+            refresher: None,
+            params: Params::new(),
+        }
     }
 
     /// Sets `;refresher=`.
@@ -72,7 +76,11 @@ impl SessionExpires {
             },
             None => None,
         };
-        Ok(SessionExpires { interval, refresher, params })
+        Ok(SessionExpires {
+            interval,
+            refresher,
+            params,
+        })
     }
 }
 
@@ -108,7 +116,10 @@ pub struct MinSE {
 impl MinSE {
     /// Creates a `Min-SE`.
     pub fn new(interval: u32) -> MinSE {
-        MinSE { interval, params: Params::new() }
+        MinSE {
+            interval,
+            params: Params::new(),
+        }
     }
 
     pub(crate) fn parse(s: &mut Scanner) -> Result<MinSE, ParseError> {

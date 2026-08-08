@@ -1,6 +1,6 @@
 //! [`Response`].
 
-use crate::encode::{impl_display_via_encode, put_u64, Encode};
+use crate::encode::{Encode, impl_display_via_encode, put_u64};
 use crate::error::ParseError;
 use crate::headers::{ContentLength, Headers, MediaType};
 use crate::version::Version;
@@ -50,10 +50,9 @@ impl Response {
     pub fn parse(buf: impl Into<Bytes>) -> Result<Response, ParseError> {
         match super::SipMessage::parse(buf)? {
             super::SipMessage::Response(r) => Ok(r),
-            super::SipMessage::Request(_) => Err(ParseError::new(
-                crate::ParseErrorKind::InvalidStartLine,
-                0,
-            )),
+            super::SipMessage::Request(_) => {
+                Err(ParseError::new(crate::ParseErrorKind::InvalidStartLine, 0))
+            }
         }
     }
 

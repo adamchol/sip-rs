@@ -1,7 +1,7 @@
 //! Retargeting-history headers: `History-Info` (RFC 7044/4244) and
 //! `Diversion` (RFC 5806).
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::ParseError;
 use crate::headers::accept::{encode_comma_list, parse_comma_list};
 use crate::headers::common::NameAddr;
@@ -22,7 +22,10 @@ pub struct HistoryEntry {
 impl HistoryEntry {
     /// Creates an entry.
     pub fn new(addr: impl Into<NameAddr>) -> HistoryEntry {
-        HistoryEntry { addr: addr.into(), params: Params::new() }
+        HistoryEntry {
+            addr: addr.into(),
+            params: Params::new(),
+        }
     }
 
     /// The `;index=` parameter of a History-Info entry (`1`, `1.1`, …).
@@ -140,8 +143,9 @@ mod tests {
 
     #[test]
     fn diversion() {
-        let d: Diversion =
-            "<sip:vm@example.com>;reason=no-answer;counter=1;privacy=off".parse().unwrap();
+        let d: Diversion = "<sip:vm@example.com>;reason=no-answer;counter=1;privacy=off"
+            .parse()
+            .unwrap();
         assert_eq!(d[0].reason(), Some("no-answer"));
         assert_eq!(d[0].counter(), Some(1));
         assert_eq!(

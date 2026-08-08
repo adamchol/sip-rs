@@ -1,11 +1,11 @@
 //! Answer-mode headers (RFC 5373): [`AnswerMode`], [`PrivAnswerMode`] —
 //! requesting automatic or manual answering (intercom, push-to-talk).
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::ParseError;
 use crate::params::Params;
 use crate::parser::Scanner;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 /// The value token of an answer-mode header.
@@ -64,7 +64,11 @@ pub struct AnswerMode {
 impl AnswerMode {
     /// Creates an `Answer-Mode`.
     pub fn new(mode: AnswerModeValue) -> AnswerMode {
-        AnswerMode { mode, require: false, params: Params::new() }
+        AnswerMode {
+            mode,
+            require: false,
+            params: Params::new(),
+        }
     }
 
     /// Sets the `;require` flag.
@@ -78,7 +82,11 @@ impl AnswerMode {
         let mode = AnswerModeValue::from_token(s.take_token()?);
         let mut params = Params::parse(s)?;
         let require = params.remove("require").is_some();
-        Ok(AnswerMode { mode, require, params })
+        Ok(AnswerMode {
+            mode,
+            require,
+            params,
+        })
     }
 }
 

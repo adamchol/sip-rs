@@ -1,11 +1,11 @@
 //! The `Reason` header (RFC 3326): [`Reason`], [`ReasonProtocol`],
 //! [`Reasons`].
 
-use crate::encode::{impl_display_via_encode, put_u64, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode, put_u64};
 use crate::error::ParseError;
 use crate::params::Params;
 use crate::parser::{self, Scanner};
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 /// The protocol namespace of a [`Reason`] value.
@@ -67,12 +67,22 @@ pub struct Reason {
 impl Reason {
     /// A SIP-protocol reason with a status cause.
     pub fn sip(cause: u16) -> Reason {
-        Reason { protocol: ReasonProtocol::Sip, cause: Some(cause), text: None, params: Params::new() }
+        Reason {
+            protocol: ReasonProtocol::Sip,
+            cause: Some(cause),
+            text: None,
+            params: Params::new(),
+        }
     }
 
     /// A Q.850 reason with a cause code.
     pub fn q850(cause: u16) -> Reason {
-        Reason { protocol: ReasonProtocol::Q850, cause: Some(cause), text: None, params: Params::new() }
+        Reason {
+            protocol: ReasonProtocol::Q850,
+            cause: Some(cause),
+            text: None,
+            params: Params::new(),
+        }
     }
 
     /// Sets `;text=`.
@@ -98,7 +108,12 @@ impl Reason {
         let text = params
             .remove("text")
             .and_then(|p| p.value().map(|v| ByteStr::from(v.unescaped().into_owned())));
-        Ok(Reason { protocol, cause, text, params })
+        Ok(Reason {
+            protocol,
+            cause,
+            text,
+            params,
+        })
     }
 }
 

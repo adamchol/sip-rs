@@ -5,11 +5,11 @@
 //! Auth parameters are comma-separated (`Digest username="bob", realm="x"`),
 //! unlike the semicolon parameters used everywhere else in SIP.
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::{ParseError, ParseErrorKind};
 use crate::params::{Param, ParamValue};
 use crate::parser::Scanner;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 /// A digest algorithm token (RFC 7616 / RFC 8760).
@@ -102,6 +102,9 @@ impl Qop {
 
 /// The value of `Authorization` / `Proxy-Authorization`: credentials
 /// presented by a client.
+// Digest is by far the common case; boxing it would trade an allocation on
+// every parsed Authorization for a smaller rare-case variant.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Credentials {
     /// Digest credentials.
@@ -677,7 +680,14 @@ auth_header! {
     ProxyAuthenticate(Challenge)
 }
 
-impl_display_via_encode!(Credentials, Challenge, DigestCredentials, DigestChallenge, AuthenticationInfo, AuthParams);
+impl_display_via_encode!(
+    Credentials,
+    Challenge,
+    DigestCredentials,
+    DigestChallenge,
+    AuthenticationInfo,
+    AuthParams
+);
 
 #[cfg(test)]
 mod tests {
@@ -736,7 +746,10 @@ mod tests {
         match &a.0 {
             Credentials::Other { scheme, params } => {
                 assert_eq!(scheme, "NTLM");
-                assert_eq!(params.get("token").unwrap().value().unwrap().unescaped(), "abc");
+                assert_eq!(
+                    params.get("token").unwrap().value().unwrap().unescaped(),
+                    "abc"
+                );
             }
             _ => panic!("expected other scheme"),
         }

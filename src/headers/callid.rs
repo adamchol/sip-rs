@@ -1,9 +1,9 @@
 //! The [`CallId`] header value (RFC 3261 §20.8), also used by `In-Reply-To`.
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::{ParseError, ParseErrorKind};
 use crate::parser::{self, Scanner};
-use crate::ByteStr;
 use bytes::BytesMut;
 
 /// A `Call-ID`: `word [ "@" word ]`, globally unique per call.
@@ -105,7 +105,10 @@ mod tests {
     #[test]
     fn parses_forms() {
         assert_eq!(
-            "f81d4fae-7dec-11d0-a765-00a0c91e6bf6@foo.bar.com".parse::<CallId>().unwrap().as_str(),
+            "f81d4fae-7dec-11d0-a765-00a0c91e6bf6@foo.bar.com"
+                .parse::<CallId>()
+                .unwrap()
+                .as_str(),
             "f81d4fae-7dec-11d0-a765-00a0c91e6bf6@foo.bar.com"
         );
         assert_eq!("332basdd".parse::<CallId>().unwrap().as_str(), "332basdd");

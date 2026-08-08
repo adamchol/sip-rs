@@ -1,7 +1,7 @@
 //! Informational URI headers sharing the `<uri> *(;params)` shape:
 //! `Alert-Info`, `Call-Info`, `Error-Info` (RFC 3261 §20.4/§20.9/§20.18).
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::ParseError;
 use crate::headers::accept::{encode_comma_list, parse_comma_list};
 use crate::params::Params;
@@ -21,7 +21,10 @@ pub struct UriWithParams {
 impl UriWithParams {
     /// Creates an element for a URI.
     pub fn new(uri: impl Into<Uri>) -> UriWithParams {
-        UriWithParams { uri: uri.into(), params: Params::new() }
+        UriWithParams {
+            uri: uri.into(),
+            params: Params::new(),
+        }
     }
 
     /// The `;purpose=` parameter of a Call-Info element (`icon`, `info`,

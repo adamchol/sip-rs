@@ -1,6 +1,6 @@
 //! The `From` / `To` header value type [`FromTo`] (RFC 3261 §20.20/§20.39).
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::ParseError;
 use crate::headers::common::{NameAddr, Tag};
 use crate::params::Params;
@@ -30,7 +30,11 @@ pub struct FromTo {
 impl FromTo {
     /// Creates a `From`/`To` value for a URI (no tag).
     pub fn new(addr: impl Into<NameAddr>) -> FromTo {
-        FromTo { addr: addr.into(), tag: None, params: Params::new() }
+        FromTo {
+            addr: addr.into(),
+            tag: None,
+            params: Params::new(),
+        }
     }
 
     /// Adds a `;tag=`.
@@ -138,7 +142,9 @@ mod tests {
 
     #[test]
     fn parses_from_with_tag() {
-        let f: FromTo = "Alice <sip:alice@atlanta.com>;tag=88sja8x;x-extra=1".parse().unwrap();
+        let f: FromTo = "Alice <sip:alice@atlanta.com>;tag=88sja8x;x-extra=1"
+            .parse()
+            .unwrap();
         assert_eq!(f.tag.as_ref().unwrap().as_str(), "88sja8x");
         assert_eq!(f.params.value_of("x-extra"), Some("1"));
         assert!(!f.params.contains("tag")); // hoisted out of params

@@ -1,6 +1,6 @@
 //! Typed SIP URI parameters: [`UriParam`], [`UriParams`], [`Transport`].
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::ParseError;
 use crate::parser::Scanner;
 use crate::uri::Host;
@@ -292,14 +292,17 @@ impl UriParams {
     /// Generic lookup by (case-insensitive) name: `None` if absent,
     /// `Some(None)` for flags, `Some(Some(raw_value))` otherwise.
     pub fn get(&self, name: &str) -> Option<Option<&str>> {
-        self.0.iter().find(|p| p.name().eq_ignore_ascii_case(name)).map(|p| match p {
-            UriParam::Other(_, v) => v.as_ref().map(|s| s.as_str()),
-            UriParam::Lr | UriParam::Ob | UriParam::Gr(None) => None,
-            UriParam::Gr(Some(v)) => Some(v.as_str()),
-            // typed valued params: no stable &str available; callers use the
-            // typed accessors for these
-            _ => None,
-        })
+        self.0
+            .iter()
+            .find(|p| p.name().eq_ignore_ascii_case(name))
+            .map(|p| match p {
+                UriParam::Other(_, v) => v.as_ref().map(|s| s.as_str()),
+                UriParam::Lr | UriParam::Ob | UriParam::Gr(None) => None,
+                UriParam::Gr(Some(v)) => Some(v.as_str()),
+                // typed valued params: no stable &str available; callers use the
+                // typed accessors for these
+                _ => None,
+            })
     }
 
     /// Appends a parameter.

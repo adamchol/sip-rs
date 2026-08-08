@@ -2,12 +2,12 @@
 //! [`ContactAddr`], [`ContactParam`], including RFC 3840 feature tags and
 //! RFC 5626/5627 outbound/GRUU parameters.
 
-use crate::encode::{impl_display_via_encode, put_u64, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode, put_u64};
 use crate::error::ParseError;
 use crate::headers::common::{NameAddr, Q};
 use crate::params::{self, ParamValue};
 use crate::parser::Scanner;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 /// A `Contact` header line: either the wildcard `*` (only legal in
@@ -105,7 +105,10 @@ pub struct ContactAddr {
 impl ContactAddr {
     /// Creates a contact for an address.
     pub fn new(addr: impl Into<NameAddr>) -> ContactAddr {
-        ContactAddr { addr: addr.into(), params: ContactParams::new() }
+        ContactAddr {
+            addr: addr.into(),
+            params: ContactParams::new(),
+        }
     }
 
     /// Sets `;q=`.
@@ -217,9 +220,26 @@ pub enum ContactParam {
 
 /// RFC 3840 base feature tags that appear without a `+` prefix.
 const BASE_FEATURE_TAGS: &[&str] = &[
-    "audio", "automata", "class", "duplex", "data", "control", "mobility", "description",
-    "events", "priority", "methods", "schemes", "application", "video", "language", "type",
-    "isfocus", "actor", "text", "extensions",
+    "audio",
+    "automata",
+    "class",
+    "duplex",
+    "data",
+    "control",
+    "mobility",
+    "description",
+    "events",
+    "priority",
+    "methods",
+    "schemes",
+    "application",
+    "video",
+    "language",
+    "type",
+    "isfocus",
+    "actor",
+    "text",
+    "extensions",
 ];
 
 impl Encode for ContactParam {
@@ -357,30 +377,31 @@ fn classify_contact_param(name: ByteStr, value: Option<ParamValue>) -> ContactPa
             return ContactParam::Expires(e);
         }
     } else if name.eq_ignore_ascii_case("+sip.instance") {
-        if let Some(v) = &value {
-            if v.is_quoted() {
-                return ContactParam::Instance(ByteStr::from(v.as_str()));
-            }
+        if let Some(v) = &value
+            && v.is_quoted()
+        {
+            return ContactParam::Instance(ByteStr::from(v.as_str()));
         }
     } else if name.eq_ignore_ascii_case("reg-id") {
         if let Some(r) = raw.and_then(|v| v.parse::<u32>().ok()) {
             return ContactParam::RegId(r);
         }
     } else if name.eq_ignore_ascii_case("pub-gruu") {
-        if let Some(v) = &value {
-            if v.is_quoted() {
-                return ContactParam::PubGruu(ByteStr::from(v.as_str()));
-            }
+        if let Some(v) = &value
+            && v.is_quoted()
+        {
+            return ContactParam::PubGruu(ByteStr::from(v.as_str()));
         }
-    } else if name.eq_ignore_ascii_case("temp-gruu") {
-        if let Some(v) = &value {
-            if v.is_quoted() {
-                return ContactParam::TempGruu(ByteStr::from(v.as_str()));
-            }
-        }
+    } else if name.eq_ignore_ascii_case("temp-gruu")
+        && let Some(v) = &value
+        && v.is_quoted()
+    {
+        return ContactParam::TempGruu(ByteStr::from(v.as_str()));
     }
     if name.starts_with('+')
-        || BASE_FEATURE_TAGS.iter().any(|t| name.eq_ignore_ascii_case(t))
+        || BASE_FEATURE_TAGS
+            .iter()
+            .any(|t| name.eq_ignore_ascii_case(t))
     {
         return ContactParam::FeatureTag { name, value };
     }
@@ -420,7 +441,10 @@ mod tests {
         assert_eq!(c.reg_id(), Some(1));
         assert_eq!(c.q(), Some(Q::new(800).unwrap()));
         assert_eq!(c.expires(), Some(3600));
-        assert_eq!(c.instance(), Some("<urn:uuid:00000000-0000-1000-8000-AABBCCDDEEFF>"));
+        assert_eq!(
+            c.instance(),
+            Some("<urn:uuid:00000000-0000-1000-8000-AABBCCDDEEFF>")
+        );
         assert!(c.addr.uri.sip().unwrap().params.ob());
     }
 
