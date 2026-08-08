@@ -2,5 +2,19 @@
 name = "sip-rs"
 version = "0.1.0"
 edition = "2024"
+description = "Strongly-typed SIP message types, parsing and serialization"
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "sip_rs"
+path = "src/lib.rs"
+
+[features]
+default = []
 
 [dependencies]
+bytes = "1"
+memchr = "2"
+
+[dev-dependencies]
+proptest = "1"
