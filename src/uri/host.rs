@@ -1,10 +1,11 @@
 //! [`Host`] and [`HostPort`].
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::{ParseError, ParseErrorKind};
 use crate::parser::Scanner;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
+use core::hash::{Hash, Hasher};
 use core::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use core::str::FromStr;
 
@@ -72,6 +73,22 @@ impl Host {
         }
     }
 
+    /// A canonical copy: DNS names lowercased, IP literals re-rendered from
+    /// their parsed address (so textual variants of the same address get
+    /// identical wire text). Two hosts are `==` iff their canonical forms
+    /// have identical `as_str` text.
+    pub fn canonical(&self) -> Host {
+        match self.kind {
+            HostKind::Name if self.raw.bytes().any(|b| b.is_ascii_uppercase()) => Host {
+                raw: ByteStr::from(self.raw.to_ascii_lowercase()),
+                kind: HostKind::Name,
+            },
+            HostKind::Name => self.clone(),
+            HostKind::Ipv4(a) => Host::from_ip(IpAddr::V4(a)),
+            HostKind::Ipv6(a) => Host::from_ip(IpAddr::V6(a)),
+        }
+    }
+
     pub(crate) fn parse(s: &mut Scanner) -> Result<Host, ParseError> {
         let start = s.pos();
         if s.eat(b'[') {
@@ -83,7 +100,10 @@ impl Host {
             let addr = Ipv6Addr::from_str(inner.as_str())
                 .map_err(|_| ParseError::new(ParseErrorKind::InvalidHost, addr_start))?;
             let raw = s.slice(start)?;
-            return Ok(Host { raw, kind: HostKind::Ipv6(addr) });
+            return Ok(Host {
+                raw,
+                kind: HostKind::Ipv6(addr),
+            });
         }
         let raw = s.take_while(is_hostname_char);
         if raw.is_empty() {
@@ -112,6 +132,30 @@ impl PartialEq for Host {
 }
 
 impl Eq for Host {}
+
+/// Consistent with [`PartialEq`]: DNS names hash their lowercase text,
+/// address literals hash the parsed address.
+impl Hash for Host {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        match self.kind {
+            HostKind::Name => {
+                state.write_u8(0);
+                for b in self.raw.bytes() {
+                    state.write_u8(b.to_ascii_lowercase());
+                }
+                state.write_usize(self.raw.len());
+            }
+            HostKind::Ipv4(a) => {
+                state.write_u8(1);
+                a.hash(state);
+            }
+            HostKind::Ipv6(a) => {
+                state.write_u8(2);
+                a.hash(state);
+            }
+        }
+    }
+}
 
 impl FromStr for Host {
     type Err = ParseError;
@@ -150,7 +194,10 @@ impl HostPort {
 
     /// A host with an explicit port.
     pub fn with_port(host: Host, port: u16) -> HostPort {
-        HostPort { host, port: Some(port) }
+        HostPort {
+            host,
+            port: Some(port),
+        }
     }
 
     pub(crate) fn parse(s: &mut Scanner) -> Result<HostPort, ParseError> {
@@ -158,7 +205,12 @@ impl HostPort {
         let checkpoint = s.pos();
         if s.eat(b':') {
             match s.parse_u16() {
-                Ok(port) => return Ok(HostPort { host, port: Some(port) }),
+                Ok(port) => {
+                    return Ok(HostPort {
+                        host,
+                        port: Some(port),
+                    });
+                }
                 // ':' belonged to something else (e.g. userinfo password probe)
                 Err(_) => s.set_pos(checkpoint),
             }
@@ -231,7 +283,10 @@ mod tests {
 
     #[test]
     fn name_eq_case_insensitive() {
-        assert_eq!(Host::new("Atlanta.COM").unwrap(), Host::new("atlanta.com").unwrap());
+        assert_eq!(
+            Host::new("Atlanta.COM").unwrap(),
+            Host::new("atlanta.com").unwrap()
+        );
     }
 
     #[test]
@@ -247,5 +302,46 @@ mod tests {
     fn from_ip_brackets_v6() {
         let h = Host::from_ip("2001:db8::1".parse().unwrap());
         assert_eq!(h.as_str(), "[2001:db8::1]");
+    }
+
+    fn hash_of(h: &Host) -> u64 {
+        use core::hash::{Hash, Hasher};
+        let mut hasher = std::hash::DefaultHasher::new();
+        h.hash(&mut hasher);
+        hasher.finish()
+    }
+
+    #[test]
+    fn equal_hosts_hash_equal() {
+        let pairs = [
+            ("Atlanta.COM", "atlanta.com"),
+            ("192.0.2.4", "192.0.2.4"),
+            ("[2001:db8::9:1]", "[2001:0db8:0000:0:0:0:9:1]"),
+        ];
+        for (a, b) in pairs {
+            let (a, b) = (Host::new(a).unwrap(), Host::new(b).unwrap());
+            assert_eq!(a, b);
+            assert_eq!(hash_of(&a), hash_of(&b), "{a} vs {b}");
+        }
+        assert_ne!(Host::new("a.com").unwrap(), Host::new("b.com").unwrap());
+    }
+
+    #[test]
+    fn canonical_host() {
+        assert_eq!(
+            Host::new("AtLanTa.CoM").unwrap().canonical().as_str(),
+            "atlanta.com"
+        );
+        assert_eq!(
+            Host::new("[2001:0db8:0:0::9:1]")
+                .unwrap()
+                .canonical()
+                .as_str(),
+            "[2001:db8::9:1]"
+        );
+        assert_eq!(
+            Host::new("192.0.2.4").unwrap().canonical().as_str(),
+            "192.0.2.4"
+        );
     }
 }

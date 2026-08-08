@@ -1,10 +1,10 @@
 //! [`TelUri`]: `tel:` URIs (RFC 3966), modeled minimally.
 
-use crate::encode::{impl_display_via_encode, Encode};
+use crate::ByteStr;
+use crate::encode::{Encode, impl_display_via_encode};
 use crate::error::{ParseError, ParseErrorKind};
 use crate::params::{Param, ParamValue, Params};
 use crate::parser::Scanner;
-use crate::ByteStr;
 use bytes::{BufMut, BytesMut};
 
 /// A `tel:` URI (RFC 3966): a telephone number plus parameters.
@@ -29,7 +29,10 @@ pub struct TelUri {
 impl TelUri {
     /// Creates a `tel:` URI from a number (`+`-prefixed for global numbers).
     pub fn new(number: impl Into<ByteStr>) -> TelUri {
-        TelUri { number: number.into(), params: Params::new() }
+        TelUri {
+            number: number.into(),
+            params: Params::new(),
+        }
     }
 
     /// Whether this is a global number (starts with `+`).
@@ -63,8 +66,31 @@ impl TelUri {
 
     /// Sets `;phone-context=`.
     pub fn with_phone_context(mut self, context: impl Into<ByteStr>) -> TelUri {
-        self.params.set("phone-context", ParamValue::token(context.into()));
+        self.params
+            .set("phone-context", ParamValue::token(context.into()));
         self
+    }
+
+    /// RFC 3966 §3 comparison, kept to the basic rules: both URIs must be of
+    /// the same kind (global/local); numbers compare by their dialable
+    /// [`digits`](TelUri::digits) (visual separators stripped,
+    /// case-insensitive); local numbers additionally require an identical
+    /// (case-insensitive) `;phone-context=`. A local number without a
+    /// `phone-context` compares equivalent to nothing. Other parameters are
+    /// not considered.
+    pub fn equivalent(&self, other: &TelUri) -> bool {
+        if self.is_global() != other.is_global()
+            || !self.digits().eq_ignore_ascii_case(&other.digits())
+        {
+            return false;
+        }
+        if self.is_global() {
+            return true;
+        }
+        match (self.phone_context(), other.phone_context()) {
+            (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
+            _ => false,
+        }
     }
 
     /// Parses the part after `tel:`.
@@ -94,7 +120,11 @@ impl TelUri {
 
 /// Digits, `+`, visual separators, and hex/pause/wait chars for local numbers.
 fn is_tel_number_char(b: u8) -> bool {
-    b.is_ascii_hexdigit() || matches!(b, b'+' | b'-' | b'.' | b'(' | b')' | b'*' | b'#' | b'p' | b'w')
+    b.is_ascii_hexdigit()
+        || matches!(
+            b,
+            b'+' | b'-' | b'.' | b'(' | b')' | b'*' | b'#' | b'p' | b'w'
+        )
 }
 
 fn is_tel_param_value_char(b: u8) -> bool {
@@ -147,5 +177,28 @@ mod tests {
     #[test]
     fn rejects_empty() {
         assert!("tel:".parse::<TelUri>().is_err());
+    }
+
+    fn tel(s: &str) -> TelUri {
+        s.parse().unwrap()
+    }
+
+    #[test]
+    fn equivalence() {
+        // RFC 3966 §4 example pair
+        assert!(tel("tel:+1-201-555-0123").equivalent(&tel("tel:+12015550123")));
+        assert!(!tel("tel:+12015550123").equivalent(&tel("tel:+12015550124")));
+        // local numbers need matching phone-context
+        assert!(
+            tel("tel:7042;phone-context=example.com")
+                .equivalent(&tel("tel:70.42;phone-context=EXAMPLE.COM"))
+        );
+        assert!(
+            !tel("tel:7042;phone-context=example.com")
+                .equivalent(&tel("tel:7042;phone-context=example.net"))
+        );
+        assert!(!tel("tel:7042").equivalent(&tel("tel:7042")));
+        // global vs local never match
+        assert!(!tel("tel:+7042").equivalent(&tel("tel:7042;phone-context=example.com")));
     }
 }

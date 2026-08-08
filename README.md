@@ -27,6 +27,10 @@ Answer-Mode (5373), STIR/SHAKEN Identity (8224), and more.
   message: known headers that fail their grammar degrade to
   `Header::Invalid` (raw value + typed error), unknown headers are kept as
   `Header::Other`. Only broken start lines and framing are fatal.
+- **URI equivalence built in.** RFC 3261 §19.1.4 URI comparison
+  (`uri.equivalent(&other)`, with `tel:` per RFC 3966) plus
+  `SipUri::canonical_aor()` — a normalized, hashable-by-text key for
+  registrar address-of-record lookups.
 - **Byte-exact round-trips.** Headers you don't touch re-encode exactly as
   received — spelling (`v:` vs `Via:`), spacing, folding and all. Mutated or
   built headers encode canonically.
