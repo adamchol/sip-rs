@@ -932,21 +932,48 @@ pub(crate) fn parse_or_degrade(name: &HeaderName, value: &ByteStr) -> Header {
 impl Encode for Headers {
     fn encode(&self, out: &mut BytesMut) {
         for e in &self.entries {
-            e.name.encode(out);
-            match &e.raw {
-                Some(raw) => {
-                    if let Some(ws) = &e.pre_colon_ws {
-                        out.put_slice(ws.as_bytes());
-                    }
-                    out.put_u8(b':');
-                    out.put_slice(raw.as_bytes());
-                }
-                None => {
-                    out.put_slice(b": ");
-                    e.header.encode_value(out);
-                }
+            encode_entry(e, out);
+        }
+    }
+}
+
+fn encode_entry(e: &HeaderEntry, out: &mut BytesMut) {
+    e.name.encode(out);
+    match &e.raw {
+        Some(raw) => {
+            if let Some(ws) = &e.pre_colon_ws {
+                out.put_slice(ws.as_bytes());
             }
-            out.put_slice(b"\r\n");
+            out.put_u8(b':');
+            out.put_slice(raw.as_bytes());
+        }
+        None => {
+            out.put_slice(b": ");
+            e.header.encode_value(out);
+        }
+    }
+    out.put_slice(b"\r\n");
+}
+
+impl Headers {
+    /// Encodes the header section, correcting a well-formed `Content-Length`
+    /// whose value no longer matches `body_len` (the one way to get there is
+    /// mutating `body` directly after building/parsing). Nothing is ever
+    /// added or removed: messages without a valid Content-Length re-encode
+    /// byte-exactly (datagram semantics; stream framing safety is the
+    /// framer's job), and builders always supply one for built messages.
+    pub(crate) fn encode_with_content_length(&self, out: &mut BytesMut, body_len: u64) {
+        for e in &self.entries {
+            if let Header::ContentLength(cl) = &e.header
+                && cl.0 != body_len
+            {
+                e.name.encode(out);
+                out.put_slice(b": ");
+                out.put_slice(body_len.to_string().as_bytes());
+                out.put_slice(b"\r\n");
+                continue;
+            }
+            encode_entry(e, out);
         }
     }
 }

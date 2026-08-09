@@ -86,6 +86,38 @@ impl Request {
     }
 }
 
+impl Response {
+    /// Advisory conformance check: returns everything questionable about
+    /// this response (RFC 3261 §8.2.6 mandatory headers and consistency).
+    /// Empty means clean.
+    pub fn validate(&self) -> Vec<Violation> {
+        let mut v = Vec::new();
+        for (name, present) in [
+            (StdHeaderName::Via, self.headers.via().is_some()),
+            (StdHeaderName::From, self.headers.from().is_some()),
+            (StdHeaderName::To, self.headers.to().is_some()),
+            (StdHeaderName::CallId, self.headers.call_id().is_some()),
+            (StdHeaderName::CSeq, self.headers.cseq().is_some()),
+        ] {
+            if !present {
+                v.push(Violation::MissingHeader(name));
+            }
+        }
+        if let Some(declared) = self.headers.content_length()
+            && declared != self.body.len() as u64
+        {
+            v.push(Violation::ContentLengthMismatch {
+                declared,
+                actual: self.body.len() as u64,
+            });
+        }
+        for invalid in self.headers.invalid() {
+            v.push(Violation::InvalidHeader(invalid.name.clone()));
+        }
+        v
+    }
+}
+
 impl RequestBuilder {
     /// Appends a `Via` line.
     pub fn via(mut self, via: Via) -> RequestBuilder {
@@ -219,6 +251,17 @@ impl ResponseBuilder {
     /// Overrides the reason phrase.
     pub fn reason(mut self, reason: impl Into<ByteStr>) -> ResponseBuilder {
         self.resp.reason = reason.into();
+        self
+    }
+
+    /// Appends a header from raw text (parsed eagerly like received
+    /// headers).
+    pub fn raw_header(
+        mut self,
+        name: impl Into<crate::HeaderName>,
+        value: impl Into<ByteStr>,
+    ) -> ResponseBuilder {
+        self.resp.headers.push_raw(name, value);
         self
     }
 

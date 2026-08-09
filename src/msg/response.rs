@@ -82,7 +82,8 @@ impl Encode for Response {
         out.put_u8(b' ');
         out.put_slice(self.reason.as_bytes());
         out.put_slice(b"\r\n");
-        self.headers.encode(out);
+        self.headers
+            .encode_with_content_length(out, self.body.len() as u64);
         out.put_slice(b"\r\n");
         out.put_slice(&self.body);
     }

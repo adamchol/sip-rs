@@ -71,7 +71,10 @@ pub enum FrameError {
     /// The header section exceeded [`FramerConfig::max_header_bytes`].
     HeaderSectionTooLarge,
     /// The declared body exceeds [`FramerConfig::max_body_bytes`].
-    BodyTooLarge { declared: usize },
+    BodyTooLarge {
+        /// The value the peer declared.
+        declared: usize,
+    },
     /// No `Content-Length` header: a stream message cannot be delimited.
     MissingContentLength,
     /// `Content-Length` was present but not a plain digit string.
@@ -112,6 +115,7 @@ pub struct StreamFramer {
 }
 
 impl StreamFramer {
+    /// A framer with the given limits.
     pub fn new(config: FramerConfig) -> StreamFramer {
         StreamFramer {
             config,
