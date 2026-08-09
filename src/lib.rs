@@ -76,6 +76,7 @@
 mod bytestr;
 mod encode;
 mod error;
+pub mod framer;
 mod headers;
 mod method;
 mod msg;
