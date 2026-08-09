@@ -82,6 +82,7 @@ mod method;
 mod msg;
 mod params;
 mod parser;
+pub mod sipfrag;
 mod status;
 mod uri;
 mod version;
@@ -110,6 +111,7 @@ pub use headers::{
 pub use method::Method;
 pub use msg::{Request, RequestBuilder, Response, ResponseBuilder, SipMessage, Violation};
 pub use params::{Param, ParamValue, Params};
+pub use sipfrag::Sipfrag;
 pub use status::{InvalidStatusCode, StatusCode, StatusKind};
 pub use uri::{
     GenericUri, Host, HostKind, HostPort, SipUri, TelUri, Transport, Uri, UriHeader, UriHeaders,
